@@ -8,7 +8,7 @@ Act as a careful research engineer and implementation agent. Your job is to impl
 
 ## 2. Current status
 
-The project is in documentation consolidation and pre-implementation planning. The research protocol is not frozen. **No code implementation is currently authorized.** The first task is documentation organization and GitHub publication only, using `docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`.
+Initial documentation publication is **complete** in repository `https://github.com/divyd162-debug/adaptivevision` at commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`. The current Antigravity task boundary is **documentation review and research-protocol consolidation** (not initial publication). The research protocol is not frozen. **No code implementation, environment setup, dataset acquisition, or experiment execution is currently authorized.** `docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md` is retained as a completed historical record only and must not be run again.
 
 ## 3. Authority rules
 

@@ -1,6 +1,6 @@
 # Document Map and Authority Rules
 
-**Status:** Active documentation index; project protocol is not frozen.
+**Status:** Active documentation index. Initial documentation publication is complete at `https://github.com/divyd162-debug/adaptivevision` (commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`). Current work is documentation review and research-protocol consolidation; the project protocol is not frozen and no implementation is authorized.
 
 ## Reading order
 
@@ -26,7 +26,7 @@
 | 18 | [`governance/03_REPRODUCIBILITY_AND_CHANGE_CONTROL.md`](governance/03_REPRODUCIBILITY_AND_CHANGE_CONTROL.md) | Reproducibility, provenance and change control | Mandatory operating policy |
 | 19 | [`governance/04_SOURCE_REGISTER.md`](governance/04_SOURCE_REGISTER.md) | External evidence and source limitations | Evidence register |
 | 20 | [`appendix/GLOSSARY.md`](appendix/GLOSSARY.md) | Terminology for PatchCore, feedback, memory and evaluation | Reference |
-| 21 | [`prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) | First task: publish this documentation set | Documentation-only |
+| 21 | [`prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) | Historical publication prompt (audit record only) | COMPLETED — DO NOT RUN AGAIN (commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`) |
 
 ## Status vocabulary
 

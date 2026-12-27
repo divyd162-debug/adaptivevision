@@ -179,7 +179,7 @@ Pilot on two VisA categories outside the five confirmatory categories. Candidate
 
 Pilot proposal: 3 seeds, arms B/C/D plus frozen baseline, noise grid including positive control, two queue modes; Fit-20 primary gates, Fit-40 sensitivity only. Exact simulation cell arithmetic is in the evaluation document.
 
-Gates G1–G3 are provisional. Before running pilot, specify their aggregation across category-seed blocks, denominator definitions, zero-denominator handling, and whether any gate is common-queue or closed-loop. A failed gate means stop and diagnose; it does not permit silent parameter tuning against confirmatory Eval.
+Gates G1–G3 are provisional. Pilot G2 uses common-queue replay with the paired poisoning-specific comparison `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (and paired Pixel AP difference `PixelAP_B(100%,10%) - PixelAP_B(0%,10%)`), with identical reviewed input images and deterministic paired random draws, replacing any confounded Arm B versus Frozen Arm A comparison; closed-loop results are retained as operational diagnostics. G2 numerical thresholds (`AUROC` drop `>= 0.020` / `Pi(100) <= -0.020` or `Pixel AP` drop `>= 0.030`, plus at least one on-mask-proxy poison admission) remain provisional and unapproved (`OD-09`). Required G2 telemetry covers realized false-normal reviews, on-mask and off-mask admission proxies, image AUROC and Pixel AP, and category-seed block results. Before running pilot, specify category-seed block aggregation, denominator definitions, zero-denominator handling, and queue mode for G1/G3 (`OD-09`). A failed gate means stop and diagnose; it does not permit silent parameter tuning against confirmatory Eval.
 
 Confirmatory five-category data must remain untouched during pilot parameter adjustment. If pilot data inform any change to algorithm parameters, pilot categories remain excluded from confirmatory analysis.
 
@@ -190,7 +190,7 @@ Confirmatory five-category data must remain untouched during pilot parameter adj
 - **H3 — Quarantine vs gated immediate:** D versus C is reported as a policy contrast; closed-loop D−C includes queue-exposure changes and is not a pure quarantine-only causal effect. Common-queue D−C is a controlled timing/admission-policy comparison but still includes reduced/delayed admission volume.
 - **H4 — Clean-feedback utility:** Under clean feedback, Arm D should admit a non-degenerate number of legitimate normal patterns and not materially underperform frozen A. Exact threshold and denominator are owner decisions.
 
-A 100% false-normal pilot positive control tests whether the current setup can expose a poisoning mechanism. Failure does not falsify the general possibility of memory poisoning.
+The pilot G2 positive control at `(100%,10%)` tests whether the current setup can expose a poisoning mechanism using common-queue replay and the paired comparator `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (plus paired Pixel AP delta), not Arm B versus Frozen Arm A, with identical reviewed input images and deterministic paired random draws; closed-loop results are retained as operational diagnostics, and numerical thresholds remain provisional (`OD-09`). Failure of G2 means this setup did not demonstrate poisoning under the pilot conditions; it does not disprove the general possibility of memory poisoning.
 
 ## 15. End-of-stream evaluation
 

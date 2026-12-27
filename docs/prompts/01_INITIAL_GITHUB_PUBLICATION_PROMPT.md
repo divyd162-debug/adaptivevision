@@ -1,5 +1,9 @@
 # Antigravity First Prompt — Publish the Complete AdaptiveVision Documentation Baseline
 
+> **COMPLETED — DO NOT RUN AGAIN**
+>
+> Initial documentation publication is complete in repository `https://github.com/divyd162-debug/adaptivevision` at commit `38bd567df03803084d0e92fcf3944e05a86ce8f8` (branch `main`). This prompt is retained for audit history only. Do not delete or re-execute it. Current project work is documentation review and research-protocol consolidation; no implementation is authorized.
+
 Copy the prompt below into Antigravity after opening the `AdaptiveVision` project root.
 
 ---

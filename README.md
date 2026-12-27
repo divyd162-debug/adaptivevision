@@ -2,7 +2,7 @@
 
 **Feedback-Aware Industrial Visual Anomaly Detection with Controlled Memory Adaptation**
 
-> **Project status (28 December 2026): research planning and engineering documentation are in draft. The protocol is not frozen. No implementation is authorized by this documentation package.**
+> **Project status (28 December 2026): initial documentation publication is complete (`https://github.com/divyd162-debug/adaptivevision`, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`). Current work is documentation review and research-protocol consolidation. Research planning and engineering documentation remain in draft; the protocol is not frozen and no implementation is authorized.**
 
 AdaptiveVision is a reproducible research system for studying whether incorrect human review feedback can poison the normal-feature memory of a frozen PatchCore industrial anomaly detector, and whether a deterministic patch-level quarantine mechanism can reduce that harm without preventing useful adaptation.
 
@@ -13,7 +13,7 @@ AdaptiveVision is a reproducible research system for studying whether incorrect 
 3. [`docs/research/01_RESEARCH_PROTOCOL_DRAFT.md`](docs/research/01_RESEARCH_PROTOCOL_DRAFT.md) — current research question, hypotheses and experimental design.
 4. [`docs/governance/01_DECISION_REGISTER.md`](docs/governance/01_DECISION_REGISTER.md) — decisions still requiring owner approval.
 5. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
-6. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — first Antigravity task: organize and publish this entire documentation baseline.
+6. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
 ## Core research idea
 
@@ -30,6 +30,8 @@ The intended main dataset is VisA, with candidate confirmatory categories `pcb4`
 
 | Item | Status |
 |---|---|
+| Initial GitHub documentation publication | Completed (`https://github.com/divyd162-debug/adaptivevision`, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`) |
+| Current Antigravity task boundary | Documentation review and research-protocol consolidation only |
 | Research direction | Agreed in principle |
 | PatchCore baseline design | Specified provisionally |
 | Four experimental arms | Agreed in principle |
@@ -45,7 +47,7 @@ The intended main dataset is VisA, with candidate confirmatory categories `pcb4`
 
 ## Scope boundary
 
-This repository initially contains documentation only. Several algorithm, data-allocation, pilot and statistical decisions remain in `docs/governance/01_DECISION_REGISTER.md`; the draft protocol is not a frozen implementation contract. It must not contain VisA/MVTec datasets, extracted images, feature caches, model weights, experiment outputs, credentials or personal files. The first Antigravity task is limited to organizing and pushing these documents. Code implementation starts only after the owner explicitly authorizes it following protocol freeze and acceptance of the implementation plan.
+This repository currently contains documentation only. Initial publication to GitHub is complete (`38bd567df03803084d0e92fcf3944e05a86ce8f8`). Several algorithm, data-allocation, pilot and statistical decisions remain open in `docs/governance/01_DECISION_REGISTER.md`; the draft protocol is not a frozen implementation contract. The repository must not contain VisA/MVTec datasets, extracted images, feature caches, model weights, experiment outputs, credentials or personal files. The current task boundary is documentation review and research-protocol consolidation only. Code implementation, environment setup, dataset acquisition and experiments start only after the owner explicitly authorizes them following protocol freeze and acceptance of the implementation plan.
 
 ## Primary references
 

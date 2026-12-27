@@ -26,7 +26,7 @@ Define:
 
 `Pi(eta) = AUROC_B(eta,10%) - AUROC_B(0%,10%)`
 
-for eta in {15%,30%}. Negative values indicate degradation associated with the increased defect-to-normal error rate relative to the `(0%,10%)` anchor.
+for eta in {15%,30%} in the main study. The pilot-only G2 positive control uses the same paired poisoning-specific structure, `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (and paired Pixel AP difference), not Arm B versus Frozen Arm A. Negative values indicate degradation associated with the increased defect-to-normal error rate relative to the `(0%,10%)` anchor.
 
 Report both:
 - closed-loop `Pi`: operational effect including feedback-induced changes in future alarms/reviews;
@@ -43,7 +43,7 @@ Also report realized false-normal reviews and admitted feature dose (on-mask and
 | Common-queue C−B | Diagnostic effect of novelty gate on shared inputs | Does not represent operational queue feedback |
 | Common-queue D−C | Controlled delayed/quarantined admission vs immediate gated admission on shared inputs | Still combines delay and reduced admitted volume; use admission-volume diagnostics |
 | Closed-loop X−A | Net outcome of policy X relative to frozen detector | Does not isolate contamination harm from clean adaptation benefit |
-| Common-queue B(eta,10)−B(0,10) | Feedback-error effect with fixed review sequence | Does not include operational queue feedback |
+| Common-queue B(eta,10)−B(0,10) | Feedback-error effect with fixed review sequence (`eta` in `{15%, 30%}` main; `100%` pilot G2 positive control) | Does not include operational queue feedback |
 
 Always report D−C next to primary D−B. Never describe closed-loop D−C as a pure quarantine effect.
 
@@ -103,7 +103,7 @@ The five categories are purposively selected. The study does not establish popul
 - H3 is a diagnostic comparison of D vs C; interpret together with promotion/admission volumes, queue exposure and contamination counts.
 - H4 assesses whether D retains legitimate adaptation under clean feedback. Exact admission floor and tolerated AUROC loss are owner decisions.
 
-The pilot positive control at 100% false-normal feedback is a mechanism-exposure test. Failure means current setup did not demonstrate the mechanism; it does not disprove memory poisoning in general.
+The pilot G2 positive control at `(100%,10%)` is a mechanism-exposure test using common-queue replay with identical reviewed input images and deterministic paired random draws. Replace any comparison against Frozen Arm A with the paired poisoning-specific comparator `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (and paired Pixel AP difference `PixelAP_B(100%,10%) - PixelAP_B(0%,10%)`). Retain closed-loop results separately as operational diagnostics. Existing numerical proposed thresholds (`AUROC` drop `>= 0.020`, i.e., `Pi(100) <= -0.020`, or `Pixel AP` drop `>= 0.030`, plus at least one on-mask-proxy poison admission) remain provisional and unapproved (`OD-09`), as does category-seed block aggregation. Required telemetry: realized false-normal reviews; on-mask and off-mask admission proxies (counts alongside fractions); image AUROC and Pixel AP; and category-seed block results. Failure of G2 means this setup did not demonstrate poisoning under the pilot conditions; it does not disprove the general possibility of memory poisoning.
 
 ## 9. Pilot and main workload arithmetic
 
