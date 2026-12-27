@@ -1,0 +1,57 @@
+# macOS / editor
+.DS_Store
+.AppleDouble
+.LSOverride
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.venv/
+venv/
+env/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Datasets and derived artifacts (keep outside Git)
+/data/
+/datasets/
+/raw_data/
+/artifacts/
+/outputs/
+/results/
+/checkpoints/
+/weights/
+/feature_cache/
+/embeddings/
+/mlruns/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.npy
+*.npz
+*.mmap
+*.parquet
+*.tar
+*.tar.gz
+*.zip
+
+# Temporary files
+*.tmp
+*.partial
+*.lock.tmp
