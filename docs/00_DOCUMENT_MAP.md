@@ -27,6 +27,7 @@
 | 19 | [`governance/04_SOURCE_REGISTER.md`](governance/04_SOURCE_REGISTER.md) | External evidence and source limitations | Evidence register |
 | 20 | [`appendix/GLOSSARY.md`](appendix/GLOSSARY.md) | Terminology for PatchCore, feedback, memory and evaluation | Reference |
 | 21 | [`prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) | Historical publication prompt (audit record only) | COMPLETED — DO NOT RUN AGAIN (commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`) |
+| 22 | [`planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md`](planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md) | Draft consolidated integrated project review and proposed `S0`–`S14` roadmap (review baseline `10389a93245d4b5190382cb4bd3ef12e6d93b8fe`) | **DRAFT FOR INDEPENDENT REVIEW** — awaiting ChatGPT and owner evaluation; **NOT** owner-approved; proposed `S0`–`S14` roadmap is **NOT** approved; does **NOT** replace existing protocol/roadmap documents or authorize `S0`/implementation |
 
 ## Status vocabulary
 
