@@ -1,14 +1,14 @@
 # Research Protocol — Draft for Final Owner Review
 
-**Version basis:** M0.4 + Gemini M0.4.1 + Claude freeze audit + independent cross-audit  
+**Version basis:** M0.4 + Gemini M0.4.1 + Claude freeze audit + independent cross-audit + owner decisions & quarantine audit reconciliation (28 December 2026)  
 **Status:** DRAFT / NOT FROZEN  
 **Date:** 28 December 2026
 
-> This is the current consolidated working specification. It deliberately preserves open decisions rather than silently converting proposals into frozen parameters. Do not implement unresolved branches.
+> This is the current consolidated working specification. Owner-approved decisions recorded on 28 December 2026 (`OD-02`, `OD-04`, `OD-05`, `OD-06`, `OD-07`, `OD-10`, `OD-18`, `OD-23`, support-patch disposal, and canonical matching) are tracked in [`docs/governance/01_DECISION_REGISTER.md`](../governance/01_DECISION_REGISTER.md). Unresolved decisions remain open; **the protocol is not frozen and no implementation is authorized.** Operational step order, matching, capacity bounds, horizon semantics, and estimator details have a single canonical source of truth in [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md).
 
 ## 1. Research question
 
-With a frozen PatchCore detector whose normal memory is built from a small initial sample (`N_fit = 20` primary; `N_fit = 40` sensitivity), an observable FIFO alarm-driven review queue and simulated asymmetric image-level reviewer errors, how much do defect-to-normal feedback errors degrade held-out anomaly detection and localization under immediate memory admission, and does novelty-gated quarantine with cross-image corroboration reduce that damage without giving up useful adaptation under correct feedback?
+With a frozen PatchCore detector whose normal memory is built from a small initial sample (`N_fit = 20` primary; `N_fit = 40` sensitivity), an observable FIFO alarm-driven review queue and simulated asymmetric image-level reviewer errors, how much do defect-to-normal feedback errors degrade held-out anomaly detection and localization under immediate memory admission, and does novelty-gated quarantine requiring corroboration across distinct deduplication-defined source clusters reduce that damage without giving up useful adaptation under correct feedback?
 
 The phrase **small-bank/cold-start setting** is operational. It does not assert that coverage limitation has been independently proven for every selected category.
 
@@ -35,7 +35,7 @@ Primary dataset: VisA. Candidate confirmatory categories: `pcb4`, `pcb1`, `pcb2`
 
 The VisA public registry reports 10,821 images (9,621 normal and 1,200 anomalous) across 12 categories with image- and pixel-level annotations and CC BY 4.0. These are public dataset totals, not verified effective independent cluster counts. [Source: VisA registry](https://registry.opendata.aws/visa/).
 
-All allocation formulas operate on verified effective cluster counts `N_eff` and `A_eff` after duplicate clustering and cross-label adjudication. Raw sample counts must never be presented as independent sample counts.
+All allocation formulas operate on verified effective deduplication-defined cluster counts `N_eff` and `A_eff` after duplicate clustering and cross-label adjudication. Raw sample counts must never be presented as independent sample counts. Cluster deduplication does not prove physical-specimen or statistical independence.
 
 ## 5. Partitions
 
@@ -58,7 +58,7 @@ No source duplicate cluster may cross partitions. Cross-label verified duplicate
 
 **Capsules:** Fit = 40; Cal = 100; `G = N_eff - 140`; `k_max=30`; `Stream_N=9k`; `Stream_A=k`; `Eval_N=min(150,G-9k)`; `Eval_A=A_eff-k`; reserve is the remaining normal clusters.
 
-**Critical open issue:** Gemini M0.4.1's anomaly cap `A_eff-50` for `A_eff>50`, else `floor(0.35 A_eff)`, is discontinuous at 50/51 (`17 -> 1`). Recommended continuous replacement: `anomaly_cap = max(0, A_eff - 50)` for every A_eff, then `k = min(k_max, floor(G/d), anomaly_cap)`, with `d=15` for Tier A and `d=14` for capsules. This preserves the intended minimum 50 anomaly clusters for Eval wherever possible and removes the 17-to-1 reversal. If A_eff <= 50, the stream receives zero anomalies and the category is not eligible for the primary feedback experiment unless the owner explicitly approves a different Eval minimum. No allocation manifest may be frozen until OD-06 is resolved.
+**Owner-approved anomaly cap (`OD-06`, 28 December 2026):** `anomaly_cap = max(0, A_eff - 50)` for every `A_eff`, then `k = min(k_max, floor(G/d), anomaly_cap)`, with `d=15` for Tier A and `d=14` for capsules. This replaces Gemini M0.4.1's discontinuous branch (`A_eff-50` for `A_eff>50`, else `floor(0.35 A_eff)`, which jumped `17 -> 1` at 50/51) and preserves 50 anomaly clusters for Eval wherever feasible. If `A_eff <= 50`, `k = 0` and the category is flagged insufficient/ineligible rather than silently substituting another category or reducing Eval after examining results.
 
 | A_eff | anomaly_cap | Tier A k (if G supports 40) | Tier A Eval_A | Capsules k (if G supports 30) | Capsules Eval_A |
 |---:|---:|---:|---:|---:|---:|
@@ -78,11 +78,12 @@ Eligibility and lower-precision flags must be computed deterministically. At min
 - Candidate retrieval using perceptual hash/dHash and global visual similarity.
 - Deep feature similarity may use an isolated Torch-only pass; no partition assignments may be made before candidate review is complete.
 - Verify candidates using aligned residual/difference analysis and stratified manual review.
-- Use complete-linkage or diameter-bounded grouping, not unconstrained single-linkage chaining.
+- Use complete-linkage or diameter-bounded grouping, not unconstrained single-linkage chaining (**owner-approved `OD-18`, 28 December 2026**).
 - Cross-label clusters containing both normal and anomaly labels are excluded and reported.
-- One representative per cluster is currently proposed, with canonical representative = lexicographically smallest POSIX relative path. This is an owner decision because it discards within-cluster images from analysis.
+- Retain one canonical representative per verified duplicate cluster in modelling partitions, selected as the lexicographically smallest POSIX relative path (**owner-approved `OD-07`, 28 December 2026**). Retain all excluded members in the audit manifest.
+- Deduplication does not guarantee removal of all same-specimen, pose/lighting, or batch correlation; never describe clusters as physically or statistically independent observations.
 
-Stable cluster identity must be independent of split assignment. Canonically serialize category plus sorted member relative paths (UTF-8, POSIX separators, compact JSON, sorted keys), hash with SHA-256, and use the resulting cluster ID for ordering. Never include the eventual partition label in the identity hash.
+Stable cluster identity must be independent of split assignment. Canonically serialize category plus sorted member relative paths (UTF-8, POSIX separators, compact JSON, sorted keys), hash with SHA-256, and use the resulting cluster ID for ordering with fixed `split_seed=0` (**owner-approved `OD-10`, 28 December 2026**), keeping Fit/Cal/Stream/Eval cluster membership fixed and Fit-20 as a nested prefix/subset of Fit-40. Other experimental seeds may control stream ordering, reviewer draws, and coreset randomness. Never include the eventual partition label in the identity hash.
 
 ## 7. PatchCore baseline and preprocessing
 
@@ -130,48 +131,37 @@ Finite-sample calibration uncertainty must be reported. Do not call q=.90 a univ
 - Main noise grid: `(0,0)`, `(0,10)`, `(15,10)`, `(30,10)` percent. Pilot-only positive control: `(100,10)`.
 - Use common random numbers for comparable image/error opportunities. Potential error draws may be nested; realized reviewed errors in closed loop need not be nested because arm queues diverge.
 
-Primary queue mode is closed-loop per arm. The review-service timing still needs one owner-approved rule: recommended simple simulation is score each stream image in order; when it alarms and review budget remains, enqueue and immediately dequeue/review it before scoring the next image; after 30 reviews, continue scoring the remaining stream without further review/adaptation. This yields an observable FIFO alarm sequence without an unmodelled reviewer delay. If asynchronous backlog/service delay is desired, it must be a separately specified condition, not an implicit queue behaviour. Common-queue replay is a diagnostic using a shared frozen/reference alarm sequence and identical reviewed labels/candidates where defined. It is not the primary operational result.
+Primary queue mode is closed-loop per arm. **Owner-approved review-service timing (`OD-23`, 28 December 2026):** immediate sequential review in the primary experiment — score each stream image in order; when it alarms and review budget remains, enqueue and immediately review it FIFO (completing policy updates) before scoring the next image; after `B=30` reviews, continue scoring the remaining stream without further reviews or TTL advancement. Delayed-review backlog is excluded from the primary study. See [`02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md) §7 and §10 for the canonical step order. Common-queue replay is a diagnostic using a shared reference alarm sequence and identical reviewed labels/candidates where defined; it does not replace closed-loop operational results.
 
 ## 10. Four adaptation arms
 
 Every reviewed image receives a reviewer label. If the reviewer says defective, no candidate patches are admitted; quarantine TTL still advances by one reviewed step.
 
-For an alarmed image reviewed as normal, rank patch vectors by descending squared distance to immutable `M0`, tie-breaking by ascending patch index; select at most 30.
+For an alarmed image reviewed as normal, apply **rank-then-gate** against immutable `M0` (canonical: [`02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md) §5): rank all patches descending by squared-L2 distance `d²(p, M0)`, tie-breaking ascending by zero-based `patch_idx`; take at most 30 (`top30`); then for Arms C/D filter strictly by `d²(p, M0) > tau_patch` (`gated_top30`).
 
 - **A — Frozen:** no memory changes.
-- **B — Ungated immediate:** add all selected top-30 candidates immediately.
-- **C — Gated immediate:** add only selected candidates with `d²(p,M0) > tau_patch`.
-- **D — Gated quarantine:** place the same gated candidates into quarantine; promote original candidate vector only after independent source-cluster support reaches the configured quorum within TTL.
+- **B — Ungated immediate:** add all `top30` patches immediately.
+- **C — Gated immediate:** add only `gated_top30` patches (`d²(p, M0) > tau_patch`).
+- **D — Gated quarantine:** hold the same `gated_top30` patches in quarantine; promote the original quarantined FP32 vector only after distinct deduplication-defined source-cluster support reaches quorum `m` within `TTL=15` subsequent reviewed alarms.
 
 Always log whether candidates are already close to `M_dyn`; duplicate-admission/deduplication policy remains to be specified. Do not silently deduplicate or suppress updates.
 
-## 11. Quarantine algorithm — provisional
+## 11. Quarantine algorithm (canonical rules in `02_ALGORITHM_SPECIFICATION.md`)
 
-- Q entry stores immutable original vector, origin image/cluster IDs, patch index, creation review step, support-cluster set, deterministic entry ID.
-- Matching uses FP32 squared Euclidean distance and threshold `epsilon_corr`.
-- Sort potential matches by `(distance, entry_id, input_patch_idx)`.
-- One incoming patch votes for at most one Q entry.
-- A source cluster contributes at most one vote to a given entry.
-- Distinct patches from one incoming image may support distinct entries.
-- Origin cluster cannot corroborate its own entry.
-- Promote the original Q vector, never the incoming support vector.
-- On promotion, remove Q entry and discard consumed support patch.
-- TTL = 15 subsequent reviewed steps, subject to final owner confirmation.
-- Review step increments for every reviewed alarm, including reviewer-labelled-defect items.
-- Intended processing order: increment step; if reviewer says normal, select candidates and perform matching; promote eligible entries; expire entries whose 15th subsequent opportunity has been processed and not promoted; insert unmatched new candidates. This order must be reconciled with boundary examples and frozen in algorithm tests.
-- Defensive caps proposed: Qmax=450, Kmax=900; prove using actual insertion/promotion order.
+The **single canonical specification** for quarantine state, the 11-step matching procedure, immediate support-patch disposal, per-review step order, TTL freeze, `Qmax=450` / `Kmax=900` proof, remaining horizon `E(r0) = min(15, B_used - r0)`, geometric vs assignment-realized support diagnostics, and state invariants is [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md) §§9–12. Summary of owner-approved parameters (28 December 2026):
 
-**Owner decision:** quorum `m=2` additional independent support clusters (3 total including origin) versus `m=1` additional (2 total). Do not hard-code either until approved. The 30-review budget and 15-step TTL create a plausible starvation risk; telemetry must quantify structurally unpromotable entries, support, expiry and promotions.
+- **Quorum (`OD-04`):** primary `m=2` (two additional distinct supporting deduplication-defined source clusters beyond origin; three clusters total); sensitivity `m=1` (one additional; two clusters total). `m=2` is a **stricter corroboration requirement**, not statistical independence and not a guarantee against false promotion; recurring defect subtypes can still corroborate.
+- **TTL (`OD-05`):** primary `TTL=15` subsequent reviewed alarms. Origin review `r0` does not count; every subsequent reviewed alarm (including defects) advances TTL; matching/promotion precede expiry on the final eligible step (`r0+15`); unreviewed post-budget alarms do not advance TTL; active entries at budget/stream end remain `pending` (right-censored), not `expired`.
+- **Support-patch disposal & canonical matching:** only reviewer-normal incoming images supply support, restricted to `gated_top30`. Ineligible pairs are pre-filtered without blocking a patch from matching other entries; eligible pairs sort `(distance, entry_id, input_patch_idx)`; greedy assignment enforces one vote per cluster per entry (with inline re-check) and one entry per incoming patch; every assigned support patch is **immediately consumed and discarded** regardless of supported-entry fate (`promoted`, `expired`, or `pending`). Unmatched `gated_top30` patches may insert new entries after matching, promotion, and expiry so new entries cannot self-support.
+- **Capacity & horizon:** `Qmax=450` concurrent pending entries (holds because expiry precedes insertion); `Kmax=900` cumulative entries created over `B <= 30` reviews (not patch-entry comparisons, which can reach `13,500`). For `r0 = B_used - 1`, `E(r0) = 1` (impossible for `m=2`); for `r0 = B_used`, `E(r0) = 0` (impossible for `m=1,2`).
+- **Support diagnostics:** report **geometric support opportunity count** (distinct non-origin clusters within TTL having a reviewer-normal alarm and ≥1 `gated_top30` patch within `epsilon_corr`, ignoring 1-to-1 competition) separately from **assignment-realized support count** (actual winning votes under greedy matching).
 
-## 12. Epsilon calibration — provisional
+## 12. Epsilon calibration (`OD-02`, owner-approved 28 December 2026)
 
-The proposed per-candidate estimator considers calibration-emitting clusters (normal Cal images whose top-30 selected patches contain at least one patch passing `tau_patch`). For a candidate patch q from cluster c, compute the minimum squared-L2 distance to gated candidate patches from each other emitting cluster c'. This gives one possible vote-distance per independent reference cluster.
-
-For target support rate `alpha_sup`, choose the appropriate order statistic of those cluster-level distances, aggregate candidate thresholds within each source cluster by median, then aggregate cluster medians by median. Report the empirical per-candidate support-rate distribution at the resulting epsilon.
-
-This is a calibration-similarity heuristic, not a calibrated promotion probability. The reference pool is small (approximately 29 emitting clusters for Tier A Cal=150 and 19 for capsules Cal=100, assuming no ties), and operational review queues have different exposure and greedy matching competition. A normal-only Cal set cannot estimate false corroboration among recurring real defects.
-
-Owner decisions: estimator versus pair-level heuristic; `alpha_sup`; uncalibrated fallback. Recommended fallback proposal: use `0.50 * tau_patch` as the predeclared primary fallback, with `0.25` and `0.75 * tau_patch` as sensitivity analyses, never selecting by Eval. If estimator reliability fails, keep the category flagged and report that fact.
+- **Owner-approved `alpha_sup` settings:** primary `alpha_sup=0.20`; sensitivity `0.30` and `0.50`.
+- **Exact estimator, eligible pool, order statistic (`np.quantile(..., method="higher")`), aggregation order (`median` within cluster, then `median` across clusters), FP32 cast, and deterministic tie behaviour:** canonically specified in [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md) §4b. *(Standalone confirmation of estimator form `OD-01` remains pending freeze confirmation.)*
+- **Mandatory limitations:** this is a normal-only calibration similarity quantile, **not** an operational support/promotion probability and **not** a defect false-promotion probability. The emitting pool is small (~29 Tier A / ~19 Capsules assuming no ties) and differs from the operational alarm queue and greedy matching competition. Normal-only Cal cannot estimate false corroboration among recurring real defects.
+- **Unresolved fallback (`OD-03`):** minimum stability trigger and fallback value when normal-only Cal cannot produce a valid estimator value remain owner decisions (candidate proposal: `0.50 * tau_patch` primary fallback, `0.25` and `0.75 * tau_patch` sensitivities only, never chosen by Eval; flagged categories reported separately).
 
 ## 13. Pilot and confirmatory separation
 
@@ -186,7 +176,7 @@ Confirmatory five-category data must remain untouched during pilot parameter adj
 ## 14. Primary and secondary hypotheses
 
 - **H1 — Poisoning harm:** Under Arm B, increasing `eta_D_to_N` from 0 to 30% at fixed `eta_N_to_D=10%` reduces held-out AUROC. Use `Pi(eta)=AUROC_B(eta,10)-AUROC_B(0,10)`. Report both closed-loop operational and common-queue diagnostic versions. Include realized on-mask and off-mask admission dose.
-- **H2 — Safeguard policy:** Arm D outperforms Arm B at `(30,10)` on closed-loop AUROC, subject to anti-freeze/non-degenerate adaptation checks.
+- **H2 — Safeguard policy:** Arm D outperforms Arm B at `(30,10)` on closed-loop AUROC, subject to anti-freeze/non-degenerate adaptation checks. Do not claim `m=2` prevents poisoning: recurring defective patterns can still corroborate if they produce enough distinct matching deduplication-defined clusters within `TTL=15`.
 - **H3 — Quarantine vs gated immediate:** D versus C is reported as a policy contrast; closed-loop D−C includes queue-exposure changes and is not a pure quarantine-only causal effect. Common-queue D−C is a controlled timing/admission-policy comparison but still includes reduced/delayed admission volume.
 - **H4 — Clean-feedback utility:** Under clean feedback, Arm D should admit a non-degenerate number of legitimate normal patterns and not materially underperform frozen A. Exact threshold and denominator are owner decisions.
 
@@ -198,4 +188,4 @@ For each run, evaluate the held-out Eval set after the stream and adaptation pro
 
 ## 16. Freeze blockers
 
-The protocol cannot be frozen until the decision register is resolved, at minimum: anomaly-shortfall allocation; one-representative-per-cluster policy; pilot categories; epsilon estimator/alpha/fallback; quarantine quorum; split seed policy; preprocessing/mask policy; pilot-gate definitions; seed count/time budget; and exact primary aggregation/decision rule.
+The protocol cannot be frozen until the remaining unresolved items in [`docs/governance/01_DECISION_REGISTER.md`](../governance/01_DECISION_REGISTER.md) are resolved, at minimum: `OD-01` formal estimator confirmation; `OD-03` epsilon fallback; `OD-08` pilot categories; `OD-09` pilot G1/G3 definitions, G2 approval, denominators, zero-denominator handling, and block aggregation; `OD-11`/`OD-12`/`OD-19` preprocessing/mask policy; `OD-13`/`OD-14`/`OD-15` Fit-size confirmation, seed count, and wall-clock budget; `OD-16`/`OD-17` primary aggregation and success/anti-freeze rule; and `OD-21` AU-PRO disposition. *(Already owner-approved on 28 December 2026: `OD-02`, `OD-04`, `OD-05`, `OD-06`, `OD-07`, `OD-10`, `OD-18`, `OD-23`, support-patch disposal, and canonical matching.)*

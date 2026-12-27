@@ -22,7 +22,7 @@ A frozen PatchCore detector stores feature vectors from normal training images. 
 - **A — Frozen:** never update memory.
 - **B — Ungated immediate correction:** immediately admit the selected top novel patches from correctly or incorrectly normal-labelled reviews.
 - **C — Novelty-gated immediate correction:** immediately admit only selected patches passing a calibration-derived novelty gate.
-- **D — Novelty-gated quarantine:** hold gated candidates and promote the original candidate only after independent source-cluster corroboration within a fixed review-step TTL.
+- **D — Novelty-gated quarantine:** hold gated candidates and promote the original candidate only after corroboration across distinct deduplication-defined source clusters within `TTL=15` subsequent reviewed alarms (`m=2` primary, `m=1` sensitivity; a stricter corroboration requirement, not statistical independence or a guarantee against false promotion).
 
 The intended main dataset is VisA, with candidate confirmatory categories `pcb4`, `pcb1`, `pcb2`, `capsules`, and `candle`. Pilot categories must be selected separately from the remaining VisA categories before pilot outcomes are inspected.
 
@@ -36,11 +36,13 @@ The intended main dataset is VisA, with candidate confirmatory categories `pcb4`
 | PatchCore baseline design | Specified provisionally |
 | Four experimental arms | Agreed in principle |
 | M0.4.1 correction addendum | Draft; independently audited in part |
-| Dataset allocation | Not frozen; anomaly-shortfall rule needs owner approval |
-| Epsilon estimator and target | Owner decision required |
-| Quarantine quorum | Owner decision required |
-| Pilot categories and gates | Owner decision required |
-| Final statistical decision rule | Requires final reconciliation |
+| Dataset allocation (`OD-06`) | Owner-approved 28 Dec 2026: `anomaly_cap = max(0, A_eff - 50)` (insufficient categories flagged, not substituted) |
+| Duplicate clustering & representatives (`OD-07`, `OD-18`) | Owner-approved 28 Dec 2026: complete-linkage/diameter-bounded; canonical lowest lexical path; excluded members in audit manifest |
+| Fixed split seed (`OD-10`) & review timing (`OD-23`) | Owner-approved 28 Dec 2026: `split_seed=0`; immediate sequential review (`B=30`) |
+| `alpha_sup` & estimator semantics (`OD-02`) | Owner-approved 28 Dec 2026: `0.20` primary, `0.30`/`0.50` sensitivity (normal-only heuristic; `OD-01` confirmation & `OD-03` fallback still open) |
+| Quarantine quorum (`OD-04`), TTL (`OD-05`), matching & disposal | Owner-approved 28 Dec 2026: `m=2` primary (`m=1` sensitivity), `TTL=15`, immediate support-patch disposal, canonical 11-step matching (`02_ALGORITHM_SPECIFICATION.md`) |
+| Pilot categories & gates (`OD-08`, `OD-09`) | Owner decision required (G2 corrected to `Pi(100)` common-queue; G1/G3 & aggregation open) |
+| Mask/preprocessing, Fit/seeds/budget, primary rule (`OD-11`–`OD-17`, `OD-19`, `OD-21`) | Owner decision / confirmation required |
 | Local hardware validation | Not performed |
 | Protocol freeze | Not granted |
 | Implementation authorization | Not granted |

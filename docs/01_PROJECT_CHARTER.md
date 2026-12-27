@@ -8,7 +8,7 @@
 
 AdaptiveVision is a software-only research project investigating the reliability of human-feedback-driven memory adaptation in industrial visual anomaly detection. It uses a frozen PatchCore-style detector whose normal reference memory can be updated from reviewed alarm images. The project deliberately simulates incorrect reviewer feedback to determine whether defective feature patterns can be admitted as normal and harm later detection or localization.
 
-A second goal is to evaluate a deterministic patch-level quarantine mechanism that delays admission until independent source images provide corroboration.
+A second goal is to evaluate a deterministic patch-level quarantine mechanism that delays admission until corroboration occurs across distinct deduplication-defined source clusters. This is a stricter corroboration requirement, **not** a guarantee of statistical independence or prevention of false promotion.
 
 ## 2. Problem statement
 
@@ -56,7 +56,7 @@ The project studies this failure mode under a realistic information constraint: 
 - Initial execution should not require FAISS in the main runtime due a known import/runtime isolation concern in the upstream reference package.
 - Data and feature caches must remain outside Git.
 - The main study uses five proposed VisA categories, subject to integrity audit and eligibility rules.
-- The study must preserve train/calibration/stream/evaluation separation at verified duplicate-cluster level.
+- The study must preserve train/calibration/stream/evaluation separation at verified deduplication-defined cluster level (`OD-07`, `OD-10`, `OD-18`, owner-approved 28 December 2026); deduplication does not guarantee removal of all same-specimen or batch correlation.
 
 ## 7. Definition of project success
 
@@ -72,4 +72,4 @@ Project success means a scientifically valid, reproducible study—not necessari
 
 ## 8. Current authorization
 
-This charter authorizes preparation and review of documentation only. It does not authorize code implementation, dataset download, environment installation, repository mutation or experiment execution. The first Antigravity task is limited to organizing and publishing this documentation package to the owner-approved GitHub repository. A later explicit owner authorization is required for implementation.
+This charter authorizes preparation, reconciliation, and review of documentation only. Initial documentation publication to GitHub (`https://github.com/divyd162-debug/adaptivevision`, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`) is complete. It does **not** freeze the protocol and does **not** authorize code implementation, dataset download, environment installation, or experiment execution. A later explicit owner authorization is required after protocol freeze.

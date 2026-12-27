@@ -1,6 +1,6 @@
 # Dataset Acquisition, Integrity, Deduplication and Split Protocol
 
-**Status:** Draft; data acquisition and local audit not yet run.
+**Status:** Draft; data acquisition and local audit not yet run. Owner-approved dataset decisions (`OD-06`, `OD-07`, `OD-10`, `OD-18`, 28 December 2026) are incorporated below; `OD-11` and `OD-19` remain unresolved. **Protocol is not frozen.**
 
 ## 1. Dataset source and intended scope
 
@@ -41,12 +41,12 @@ Do not assume the dataset's directory names, filename patterns or label metadata
 2. **Decoded-pixel duplicate:** deterministic decode/orientation policy and SHA-256 of decoded canonical pixel array.
 3. **Candidate retrieval:** pHash/dHash and global feature similarity to propose likely duplicates. Record each retrieval score and threshold.
 4. **Residual verification:** aligned difference/residual image, local structure and feature comparison. Do not automatically merge images merely because their PCB layout or object category is similar.
-5. **Grouping:** complete-linkage or a diameter-bounded rule to prevent single-linkage chains from joining dissimilar images through intermediate neighbours.
+5. **Grouping (`OD-18`, owner-approved 28 December 2026):** complete-linkage or diameter-bounded rule to prevent single-linkage chains from joining dissimilar images through intermediate neighbours. Exact raw and decoded-RGB duplicates are identified deterministically; near-duplicate candidates require retrieval and manual adjudication.
 6. **Manual validation:** stratified review of high/medium/low-confidence pairs, including visual contact sheets and aligned differences. Record reviewer, decision and rationale.
 7. **Cross-label adjudication:** if a verified duplicate cluster contains both normal and anomaly labels, exclude the entire cluster from Fit, Cal, Stream, Eval and Reserve; report all files and labels. Never silently relabel.
-8. **Canonical representative:** one representative per verified cluster is proposed, chosen as lexicographically smallest POSIX relative path. This reduces duplicated influence but discards within-cluster images; owner approval required. Alternative is retain all members while assigning whole clusters atomically to partitions.
+8. **Canonical representative (`OD-07`, owner-approved 28 December 2026):** retain one canonical representative per verified duplicate cluster in modelling partitions, selected as the lexicographically smallest POSIX relative path. Retain all excluded cluster members in the audit manifest.
 
-Store raw image IDs and cluster IDs permanently. Never delete source metadata from the audit report.
+Store raw image IDs, cluster IDs, and excluded member records permanently in the audit manifest. Never delete source metadata from the audit report. Deduplication defines **distinct deduplication-defined source clusters** — it does **not** prove physical-specimen independence or statistical independence (e.g., repeated captures of the same specimen under shifted pose/lighting or correlated batch/defect variation may remain separate clusters).
 
 ## 5. Stable cluster identity and deterministic ordering
 
@@ -57,7 +57,7 @@ For each cluster:
 - `cluster_id = SHA256(canonical_payload).hexdigest()`.
 - `order_key = SHA256("order_v1|" + split_seed + "|" + cluster_id).hexdigest()`.
 
-The identity and order key must not contain the eventual split label. Sort clusters by order key. Use a fixed `split_seed=0` as the recommended policy so Eval clusters remain common across experiment seeds; confirm through owner decision. Fit-20 should be the first 20 of the Fit-40 deterministic sequence.
+The identity and order key must not contain the eventual split label. Sort clusters by order key. **Owner-approved `OD-10` (28 December 2026):** use fixed `split_seed=0` for all experimental runs so Fit/Cal/Stream/Eval cluster membership stays fixed and paired Eval cluster resampling is preserved across arms, noise settings, and experimental seeds. Fit-20 must be the first 20 clusters (nested prefix/subset) of the Fit-40 deterministic sequence. Other experimental seeds may control stream ordering, reviewer draws, and coreset randomness.
 
 For anomalies, stratify by verified defect subtype when metadata is reliable. Within each subtype use the same deterministic cluster order and largest-remainder allocation. Specify deterministic tie-breaking by canonical subtype string before code is written.
 
@@ -80,9 +80,9 @@ Categories: pcb1, pcb2, pcb4, candle.
 - `k=min(30,floor(G/14),anomaly_cap)`.
 - Stream normal = `9k`; stream anomaly=`k`; evaluation normal=`min(150,G-9k)`; evaluation anomaly=`A_eff-k`; remaining normal clusters are reserve.
 
-### Discontinuity correction
+### Anomaly allocation cap (`OD-06`, owner-approved 28 December 2026)
 
-Gemini M0.4.1's `A_eff-50` / `floor(0.35*A_eff)` branch is rejected because it jumps from 17 to 1 when A_eff changes from 50 to 51. Recommended continuous rule: `anomaly_cap=max(0,A_eff-50)` for every A_eff. This preserves the intended minimum 50 anomaly clusters in Eval where possible and removes the discontinuous branch. If A_eff<=50, k=0 and the category is not eligible for the primary feedback study without an owner-approved alternative. This still requires owner approval because it defines the anomaly holdout floor.
+Gemini M0.4.1's `A_eff-50` / `floor(0.35*A_eff)` branch is rejected because it jumps from 17 to 1 when `A_eff` changes from 50 to 51. **Owner-approved continuous rule (`OD-06`):** `anomaly_cap = max(0, A_eff - 50)` for every `A_eff`. The stream anomaly count `k` is bounded by `anomaly_cap`, `k_max`, and the normal-pool bound `floor(G/d)` (`d=15` Tier A; `d=14` capsules), preserving 50 anomaly clusters for Eval wherever feasible. If `A_eff <= 50`, `k = 0` and the resulting allocation is flagged insufficient/ineligible rather than silently substituting another category or reducing Eval after examining results.
 
 ### Eligibility flags
 

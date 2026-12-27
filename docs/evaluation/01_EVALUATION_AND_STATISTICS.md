@@ -76,8 +76,16 @@ Report per run:
 - candidates selected, gated and rejected;
 - selected candidate mask-overlap proxies;
 - immediate admissions and dynamic memory size;
-- quarantine entries, eligible support opportunities, distinct support clusters, promotions, expiries and pending entries;
-- contamination proxies split by origin/support labels;
+- quarantine entries created, promoted, expired, and pending at budget/stream end (counts **and** fractions);
+- expiries split by accumulated support votes (`0` vs `1` vote under `m=2`) and origin true label;
+- promotions split by origin and supporting cluster ground-truth labels (offline-only, e.g., `(N,N)`, `(N,D)`, `(D,D)` for `m=2`);
+- promotion delay (`promotion_step - step_added`) and inter-vote delays (`vote1 - step_added`, `vote2 - vote1`), reporting min/median/IQR/max and histograms;
+- `geometric_support_opportunity_count` vs `assignment_realized_support_count` (never conflate geometric opportunity with operational support);
+- consumed support patches whose supported entries later promoted, expired, or remained pending (isolating `m=2` lost partial-support cost);
+- patch-competition losses, repeated `cluster_id` occurrences, ineligible-pair counts, and split-vote dilution (sibling entries from same `origin_image_id` holding partial votes from distinct supporting clusters without promoting);
+- right-censored entries (`status=pending`) at the review-budget or stream boundary, stratified by remaining horizon `E(r0) = min(15, B_used - r0)` (explicitly flagging `r0 = B_used - 1` and `r0 = B_used`);
+- dynamic memory growth (`|M_dyn|` over steps `1..B_used`, `|M_dyn| / |M0|`) and current/peak quarantine size (`|Q|` vs `Qmax=450`, cumulative created vs `Kmax=900`);
+- contamination proxies split by origin/support labels (offline-only, spatial-proxy caveat);
 - runtime, peak RSS/unified-memory observations, swap and disk use.
 
 Counts are mandatory beside fractions. Arm C may remove low-distance background candidates, increasing an on-mask fraction even if the absolute on-mask count is unchanged or lower.
@@ -99,7 +107,7 @@ The five categories are purposively selected. The study does not establish popul
 ## 8. Hypothesis interpretation
 
 - H1 supported if `Pi(30%)` is negative under predeclared primary analysis, with uncertainty and realized dose reported. A monotone dose-response is a secondary pattern, not assumed.
-- H2 supported only if primary `Delta_primary` is positive under its predeclared interval/rule and the anti-freeze/non-degenerate adaptation criterion passes.
+- H2 supported only if primary `Delta_primary` is positive under its predeclared interval/rule (`OD-16`, `OD-17`) and the anti-freeze/non-degenerate adaptation criterion passes. **Do not claim `m=2` prevents poisoning:** `m=2` is a stricter corroboration requirement, and recurring defective patterns can still corroborate if they generate enough distinct matching deduplication-defined clusters within `TTL=15`.
 - H3 is a diagnostic comparison of D vs C; interpret together with promotion/admission volumes, queue exposure and contamination counts.
 - H4 assesses whether D retains legitimate adaptation under clean feedback. Exact admission floor and tolerated AUROC loss are owner decisions.
 

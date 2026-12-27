@@ -18,7 +18,7 @@ Therefore, AdaptiveVision must not claim novelty for:
 
 ## 2. Proposed empirical difference
 
-The proposed study focuses on defect-to-normal reviewer errors under a strictly observable alarm-driven FIFO queue, with no ground-truth-based queue selection. It measures whether such errors cause defective patch patterns to enter nominal memory, and evaluates a deterministic patch-level quarantine/cross-image corroboration safeguard against ungated and novelty-gated immediate admission.
+The proposed study focuses on defect-to-normal reviewer errors under a strictly observable alarm-driven FIFO queue, with no ground-truth-based queue selection. It measures whether such errors cause defective patch patterns to enter nominal memory, and evaluates a deterministic patch-level quarantine safeguard requiring corroboration across distinct deduplication-defined source clusters (a stricter corroboration requirement, **not** statistical independence or a guarantee against false promotion) against ungated and novelty-gated immediate admission.
 
 This is a proposed empirical distinction, not a verified first-ever contribution. The claim must be tested against literature on noisy labels, online adaptation, memory poisoning, continual anomaly detection, active learning and human-in-the-loop inspection.
 
@@ -44,7 +44,7 @@ Earlier review discussions included DMAD, SoftPatch, InReaCh, Online-InReaCh, On
 
 A defensible current statement is:
 
-> AdaptiveVision empirically studies false-normal reviewer feedback under an observable alarm-driven review queue for a frozen PatchCore memory and evaluates whether patch-level quarantine with independent cross-image corroboration changes the trade-off between harmful memory admission and legitimate adaptation.
+> AdaptiveVision empirically studies false-normal reviewer feedback under an observable alarm-driven review queue for a frozen PatchCore memory and evaluates whether patch-level quarantine requiring corroboration across distinct deduplication-defined source clusters changes the trade-off between harmful memory admission and legitimate adaptation. This does not eliminate all same-specimen or batch correlation and does not guarantee prevention of false promotion under recurring defects.
 
 Do not write “first”, “novel method”, “unexplored” or “state of the art” without a targeted evidence-backed review.
 

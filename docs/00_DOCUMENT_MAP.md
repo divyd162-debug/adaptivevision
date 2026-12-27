@@ -11,17 +11,17 @@
 | 3 | [`research/02_LITERATURE_POSITIONING.md`](research/02_LITERATURE_POSITIONING.md) | Related work, novelty limits and positioning | Provisional; targeted final search required |
 | 4 | [`research/03_REVIEW_HISTORY_AND_CHANGELOG.md`](research/03_REVIEW_HISTORY_AND_CHANGELOG.md) | Review history and key corrections | Historical summary |
 | 5 | [`research/04_CLAUDE_GEMINI_CROSSWALK.md`](research/04_CLAUDE_GEMINI_CROSSWALK.md) | Claude S1–S12 / Gemini C1–C12 coverage | Reconstructed crosswalk |
-| 6 | [`data/01_DATASET_AND_INTEGRITY_PROTOCOL.md`](data/01_DATASET_AND_INTEGRITY_PROTOCOL.md) | Dataset acquisition, audit, deduplication and partitioning | Draft; allocation owner decision remains |
+| 6 | [`data/01_DATASET_AND_INTEGRITY_PROTOCOL.md`](data/01_DATASET_AND_INTEGRITY_PROTOCOL.md) | Dataset acquisition, audit, deduplication and partitioning | Draft; `OD-06`/`OD-07`/`OD-10`/`OD-18` approved; `OD-11`/`OD-19` open |
 | 7 | [`architecture/01_SYSTEM_ARCHITECTURE.md`](architecture/01_SYSTEM_ARCHITECTURE.md) | Components, processes and data flow | Draft architecture |
-| 8 | [`architecture/02_ALGORITHM_SPECIFICATION.md`](architecture/02_ALGORITHM_SPECIFICATION.md) | PatchCore, queue, reviewer, adaptation and quarantine algorithms | Provisional algorithm contract |
-| 9 | [`architecture/03_DATA_AND_ARTIFACT_CONTRACTS.md`](architecture/03_DATA_AND_ARTIFACT_CONTRACTS.md) | Data schemas, manifests, caches and outputs | Draft contracts |
-| 10 | [`evaluation/01_EVALUATION_AND_STATISTICS.md`](evaluation/01_EVALUATION_AND_STATISTICS.md) | Metrics, estimands, statistical reporting | Draft; final decision rule pending |
+| 8 | [`architecture/02_ALGORITHM_SPECIFICATION.md`](architecture/02_ALGORITHM_SPECIFICATION.md) | **Canonical single source of truth** for operational step order, rank-then-gate, `OD-02` estimator, matching, disposal, TTL, `Qmax`/`Kmax`, `E(r0)`, invariants | Canonical provisional spec (protocol not frozen) |
+| 9 | [`architecture/03_DATA_AND_ARTIFACT_CONTRACTS.md`](architecture/03_DATA_AND_ARTIFACT_CONTRACTS.md) | Data schemas, manifests, event-log telemetry, caches and outputs | Draft contracts |
+| 10 | [`evaluation/01_EVALUATION_AND_STATISTICS.md`](evaluation/01_EVALUATION_AND_STATISTICS.md) | Metrics, estimands, quarantine reporting, statistical analysis | Draft; `OD-09`/`OD-16`/`OD-17`/`OD-21` open |
 | 11 | [`validation/01_HARDWARE_AND_ENVIRONMENT.md`](validation/01_HARDWARE_AND_ENVIRONMENT.md) | Mac execution plan and environment constraints | Unmeasured until local validation |
-| 12 | [`validation/02_TESTING_AND_PARITY.md`](validation/02_TESTING_AND_PARITY.md) | Tests and acceptance gates | Proposed gates; owner confirmation required |
+| 12 | [`validation/02_TESTING_AND_PARITY.md`](validation/02_TESTING_AND_PARITY.md) | Tests, 16 quarantine edge cases, parity & pilot gates | Proposed gates; `OD-09` open |
 | 13 | [`implementation/01_IMPLEMENTATION_ROADMAP.md`](implementation/01_IMPLEMENTATION_ROADMAP.md) | Ordered implementation milestones | Gated plan; implementation not authorized |
 | 14 | [`implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) | Persistent rules for Antigravity | Mandatory agent instruction |
 | 15 | [`implementation/03_MILESTONE_ACCEPTANCE.md`](implementation/03_MILESTONE_ACCEPTANCE.md) | Milestone deliverables and evidence requirements | Proposed acceptance contract |
-| 16 | [`governance/01_DECISION_REGISTER.md`](governance/01_DECISION_REGISTER.md) | Unresolved decisions and owners | Must be updated before freeze |
+| 16 | [`governance/01_DECISION_REGISTER.md`](governance/01_DECISION_REGISTER.md) | Approved (28 Dec 2026) and unresolved decisions with detailed analysis | Active register; protocol not frozen |
 | 17 | [`governance/02_THREATS_TO_VALIDITY.md`](governance/02_THREATS_TO_VALIDITY.md) | Scientific and engineering validity threats | Living risk register |
 | 18 | [`governance/03_REPRODUCIBILITY_AND_CHANGE_CONTROL.md`](governance/03_REPRODUCIBILITY_AND_CHANGE_CONTROL.md) | Reproducibility, provenance and change control | Mandatory operating policy |
 | 19 | [`governance/04_SOURCE_REGISTER.md`](governance/04_SOURCE_REGISTER.md) | External evidence and source limitations | Evidence register |
