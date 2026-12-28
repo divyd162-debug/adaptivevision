@@ -1,11 +1,11 @@
 # Research Protocol — Pre-Data Consolidated Specification
 
-**Version state:** `protocol-v0.9-pre-data` **candidate** (tag withheld pending independent S0 audit)
+**Version state:** `protocol-v0.9-pre-data` published signed annotated tag (object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`)
 **Status:** Pre-data consolidated specification — **NOT FROZEN** (see staged tags in §16)
 **Date:** 28 December 2026
 **Standing authorization:** On 28 December 2026, the project owner authorized S0 and all future planned software implementation phases without recurring per-phase permission requests (dependencies, acceptance criteria, stop conditions, and separately gated downloads/experiment runs/public release/visibility changes/global edits/destructive deletion still apply).
 
-> All closed reasoning-level decisions (`OD-01`–`OD-07`, `OD-10`, `OD-12`, `OD-16`, `OD-18`, `OD-21`, `OD-23`–`OD-25`, `OD-27`, `OD-28`, support-patch disposal, and canonical 11-step matching) are tracked in [`docs/governance/01_DECISION_REGISTER.md`](../governance/01_DECISION_REGISTER.md). Procedure-locked and open decisions (`OD-08`, `OD-09`, `OD-11`, `OD-13`–`OD-15`, `OD-17`, `OD-19`, `OD-20`, `OD-22`, `OD-26` checkpoints) remain unresolved until their scheduled evidence gates. The **single canonical source of truth** for algorithm mechanics is [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md).
+> All closed reasoning-level and owner-approved decisions (`OD-01`–`OD-07`, `OD-10`, `OD-12`, `OD-16`, `OD-18`, `OD-20` [MVTec AD excluded, `S2`], `OD-21`, `OD-23`–`OD-25`, `OD-27`, `OD-28`, support-patch disposal, and canonical 11-step matching) are tracked in [`docs/governance/01_DECISION_REGISTER.md`](../governance/01_DECISION_REGISTER.md). Procedure-locked and open decisions (`OD-08`, `OD-09`, `OD-11`, `OD-13`–`OD-15`, `OD-17`, `OD-19`, `OD-22`, `OD-26` checkpoints) remain unresolved until their scheduled evidence gates. The **single canonical source of truth** for algorithm mechanics is [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md).
 
 ## 1. Research question
 

@@ -1,6 +1,6 @@
 # Stage Deliverables and Acceptance Criteria (`S0`–`S14`)
 
-**Status:** Active acceptance matrix (`protocol-v0.9-pre-data` candidate, 28 December 2026). Replaces legacy `M0`–`M11` table.
+**Status:** Active acceptance matrix (28 December 2026): **`protocol-v0.9-pre-data` published** (signed annotated tag targeting `bee219ee021d26dfe0fa1236ebe1795b91919a16`), **`S0`/`S1` accepted**, **`S2` completed**, **`S3` not started** (protocol remains pre-data and not yet frozen). Replaces legacy `M0`–`M11` table.
 
 | Stage | Required deliverables | Minimum acceptance evidence | Stop conditions |
 |---|---|---|---|

@@ -83,7 +83,7 @@ Each phase remains governed by its own prerequisites, acceptance criteria, and s
 
 **Separately gated (not covered by standing implementation authorization):**
 
-- Dataset acquisition/downloads (e.g., VisA, optional MVTec AD);
+- VisA dataset acquisition/downloads (separately gated; MVTec AD is excluded under `OD-20` in this protocol version, and reintroduction requires a controlled protocol amendment and separate download authorization);
 - Model-weight downloads;
 - Actual pilot (`S11`) or confirmatory (`S12`) experiment execution;
 - Public release;
