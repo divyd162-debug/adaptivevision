@@ -11,7 +11,8 @@ Measured on the target machine **prior** to creating `.venv` or installing packa
 |---|---|---|
 | OS | `macOS 26.6.2` (`25G83`) | Measured (`sw_vers`) |
 | CPU architecture | `arm64` | Measured (`uname -m`) |
-| Selected CPython | `CPython 3.12.4` (`arm64`), `/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12` | Measured; `pip 24.0` pre-venv, `OpenSSL 3.0.13`; `uv` unavailable |
+| Original host CPython (pre-venv snapshot) | `CPython 3.12.4` (`arm64`), `/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12` | Measured `2026-12-28T22:08:52+05:30`; `pip 24.0`, `OpenSSL 3.0.13`; `uv` unavailable. **Preserved untouched**; superseded for project `.venv` by `CPython 3.12.16` |
+| Final project CPython (`.venv`) | `CPython 3.12.16` (`arm64`), `<repo>/.runtime/cpython-3.12.16/bin/python3.12` | Built `2026-12-28T22:27:34+05:30` from official `Python-3.12.16.tar.xz` (SHA-256 `b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c` verified); `Apple clang 14.0.3`, `OpenSSL 3.6.5`, `SQLite 3.54.0`; bundled `pip 25.0.1` → `pip 26.3.1` via `requirements-bootstrap.lock`. Previous `.venv` backed up at `.venv.backup-cp3124-20261228` |
 | Total physical memory | `8,589,934,592` B (`8.00 GiB` / `8.59 GB`) | Measured (`sysctl -n hw.memsize`) |
 | Repository volume (`/dev/disk3s1`, `/System/Volumes/Data`) | Total `245.107 GB` (`228.274 GiB`); used `126.491 GB` (`117.804 GiB`); **available `87.702 GB` (`81.679 GiB`)** | Measured (`df -k .`); **passes `>= 25 GB` decimal hard stop** (planning threshold only; APFS reports `60%` capacity) |
 | Swap (point-in-time) | Total `6,144.00 MiB`; used `5,466.88 MiB`; free `677.12 MiB` (encrypted) | Measured (`sysctl vm.swapusage`); reflects concurrent background desktop workload |
@@ -52,11 +53,31 @@ Record:
 - Apple Silicon architecture;
 - Python exact version;
 - PyTorch/torchvision exact versions (starting in `S5`/`S6`);
-- NumPy, SciPy, Pillow, scikit-learn, threadpoolctl, and Pydantic exact versions (hash-pinned in `requirements.lock` / `requirements-dev.lock` in S1);
+- NumPy, SciPy, Pillow, scikit-learn, threadpoolctl, and Pydantic exact versions (hash-pinned across four lockfiles in S1);
 - BLAS/OpenMP runtime information and thread counts;
 - package lockfile and environment hash;
 - checkpoint enum and SHA-256 (`S5`);
 - upstream PatchCore full 40-char commit SHA and source file hashes (`S5`).
+
+### Reproducible S1 installation sequence (fresh `CPython 3.12.16` venv, no global packages)
+
+All lockfiles carry SHA-256 release digests from the official PyPI JSON API and install with `--require-hashes --no-deps`. Order matters because `pip-tools==7.7.0` requires `pip>=26.2.2` and `pyproject.toml` pins the exact build backend (`setuptools==84.2.1`, `wheel==0.48.0`):
+
+```bash
+<repo>/.runtime/cpython-3.12.16/bin/python3.12 -m venv .venv
+.venv/bin/python -m pip install --require-hashes --no-deps -r requirements-bootstrap.lock
+.venv/bin/python -m pip install --require-hashes --no-deps -r requirements-build.lock
+.venv/bin/python -m pip install --require-hashes --no-deps -r requirements.lock
+.venv/bin/python -m pip install --no-deps --no-build-isolation -e .   # or `.` for non-editable build
+.venv/bin/python -m pip install --require-hashes --no-deps -r requirements-dev.lock
+.venv/bin/python -m pip check
+.venv/bin/python -m pytest -v
+```
+
+- `requirements-bootstrap.lock`: `pip==26.3.1` (replaces unrecorded manual pip upgrade).
+- `requirements-build.lock`: `packaging==26.4`, `setuptools==84.2.1`, `wheel==0.48.0`.
+- `requirements.lock`: 13 pinned runtime dependencies.
+- `requirements-dev.lock`: 23 pinned runtime + dev dependencies (`pytest`, `pip-tools`, etc.).
 
 PyTorch 2.16.0 was officially announced on 17 December 2026, including Apple Silicon/MPS-related changes. This is a candidate to evaluate in `S5`/`S6`, not an automatic recommendation or proof that the full pipeline works on this machine. See the [official PyTorch 2.16 release announcement](https://pytorch.org/blog/pytorch-2-16-release-blog/).
 

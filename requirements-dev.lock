@@ -495,6 +495,8 @@ wheel==0.48.0 \
     --hash=sha256:94800765601e9171bf5d58d066e640662842bcedcbab982b2c90787a2c987322
     # via pip-tools
 
-# The following packages are considered to be unsafe in a requirements file:
-# pip
-# setuptools
+# Note: pip-tools marks pip and setuptools unsafe for dev lock output.
+# They are explicitly pinned and hash-verified in requirements-bootstrap.lock
+# (pip==26.3.1) and requirements-build.lock (setuptools==84.2.1, wheel==0.48.0,
+# packaging==26.4). Follow the 5-step install order in
+# docs/validation/01_HARDWARE_AND_ENVIRONMENT.md §3.

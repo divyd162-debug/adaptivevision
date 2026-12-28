@@ -1,6 +1,7 @@
-"""Provenance hashing and fail-closed atomic cache utilities (S1 foundation)."""
+"""Provenance hashing and fail-closed generation-based atomic cache utilities."""
 
 from adaptivevision.provenance.cache import (
+    CACHE_FORMAT_VERSION,
     AtomicCache,
     CacheCorruptError,
     CacheEntry,
@@ -21,6 +22,7 @@ from adaptivevision.provenance.hashing import (
 )
 
 __all__ = [
+    "CACHE_FORMAT_VERSION",
     "AtomicCache",
     "CacheCorruptError",
     "CacheEntry",

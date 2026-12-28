@@ -1,0 +1,8 @@
+# Bootstrap lock for AdaptiveVision (Step 1 of fresh venv setup).
+# Provides pip >= 26.2.2 required by pip-tools==7.7.0 without unrecorded manual upgrades.
+# SHA-256 hashes from official PyPI JSON API release digests.
+# Install: python -m pip install --require-hashes --no-deps -r requirements-bootstrap.lock
+pip==26.3.1 \
+    --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb \
+    --hash=sha256:ee241985dd691cdaad474d27452e5014a546fb24b174c8b6419f8b77792c6a79
+    # bootstrap installer (satisfies pip-tools==7.7.0 pip>=26.2.2)

@@ -1,4 +1,4 @@
-"""S1 tests for provenance hashing and fail-closed AtomicCache."""
+"""S1 tests for provenance hashing and generation-based fail-closed AtomicCache."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import pytest
 
 import adaptivevision.provenance.cache as cache_mod
 from adaptivevision.provenance import (
+    CACHE_FORMAT_VERSION,
     AtomicCache,
     CacheCorruptError,
     CacheKeyError,
@@ -20,6 +21,7 @@ from adaptivevision.provenance import (
     CacheWriteError,
     canonical_json_bytes,
     derive_cache_key,
+    sha256_bytes,
 )
 
 
@@ -44,13 +46,8 @@ def test_deterministic_cache_key_invariance_and_sensitivity() -> None:
     assert k1 == k2
     assert len(k1) == 64
 
-    k_schema = derive_cache_key(schema_version="s1_v2", provenance=p1)
-    assert k_schema != k1
-
-    k_prov = derive_cache_key(schema_version="s1_v1", provenance={**p1, "b": 3})
-    assert k_prov != k1
-
-    # Negative zero canonicalizes identically to positive zero.
+    assert derive_cache_key(schema_version="s1_v2", provenance=p1) != k1
+    assert derive_cache_key(schema_version="s1_v1", provenance={**p1, "b": 3}) != k1
     assert canonical_json_bytes({"z": -0.0}) == canonical_json_bytes({"z": 0.0})
 
 
@@ -63,14 +60,17 @@ def test_rejects_nonfinite_or_unsupported_metadata(bad_value: object) -> None:
         derive_cache_key(schema_version="s1_v1", provenance={"bad": bad_value})
 
 
-def test_roundtrip_and_zero_temp_files(tmp_path: Path) -> None:
+def test_roundtrip_content_addressed_generation_and_zero_temp_files(tmp_path: Path) -> None:
     cache = AtomicCache(tmp_path / "cache")
     prov = _sample_provenance()
     key = derive_cache_key(schema_version="s1_v1", provenance=prov)
     payload = b"\x00\x01adaptivevision-test\xff"
 
     entry = cache.write(key, payload, schema_version="s1_v1", provenance=prov)
+    expected_sha = sha256_bytes(payload)
     assert entry.cache_key == key
+    assert entry.payload_sha256 == expected_sha
+    assert entry.payload_filename == f"{key}.{expected_sha}.bin"
     assert entry.payload_size_bytes == len(payload)
     assert _leftover_tmp_files(cache.cache_dir) == []
 
@@ -78,13 +78,18 @@ def test_roundtrip_and_zero_temp_files(tmp_path: Path) -> None:
     assert loaded == payload
 
 
-def test_atomic_replacement_overwrites_cleanly(tmp_path: Path) -> None:
+def test_generation_replacement_preserves_old_immutable_payload_until_commit(tmp_path: Path) -> None:
     cache = AtomicCache(tmp_path / "cache")
     prov = _sample_provenance()
     key = derive_cache_key(schema_version="s1_v1", provenance=prov)
 
-    cache.write(key, b"old-payload", schema_version="s1_v1", provenance=prov)
-    cache.write(key, b"new-longer-payload-v2", schema_version="s1_v1", provenance=prov)
+    old_entry = cache.write(key, b"old-payload", schema_version="s1_v1", provenance=prov)
+    new_entry = cache.write(key, b"new-longer-payload-v2", schema_version="s1_v1", provenance=prov)
+
+    assert old_entry.payload_filename != new_entry.payload_filename
+    assert old_entry.payload_path.is_file()  # not prematurely garbage-collected
+    assert old_entry.payload_path.read_bytes() == b"old-payload"
+    assert new_entry.payload_path.is_file()
     assert _leftover_tmp_files(cache.cache_dir) == []
     assert (
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
@@ -92,48 +97,126 @@ def test_atomic_replacement_overwrites_cleanly(tmp_path: Path) -> None:
     )
 
 
-def test_interrupted_write_preserves_prior_entry_and_cleans_temp(
+def test_interrupted_write_before_payload_replace_preserves_old_generation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     cache = AtomicCache(tmp_path / "cache")
     prov = _sample_provenance()
     key = derive_cache_key(schema_version="s1_v1", provenance=prov)
-    cache.write(key, b"stable-v1", schema_version="s1_v1", provenance=prov)
+    old_entry = cache.write(key, b"stable-v1", schema_version="s1_v1", provenance=prov)
+    old_meta_bytes = old_entry.meta_path.read_bytes()
 
     real_replace = os.replace
 
     def fail_before_replace(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
-        raise OSError("simulated interruption before os.replace")
+        raise OSError("simulated interruption before payload replace")
 
     monkeypatch.setattr(cache_mod.os, "replace", fail_before_replace)
-    with pytest.raises(CacheWriteError, match="simulated interruption"):
+    with pytest.raises(CacheWriteError, match="payload replace"):
         cache.write(key, b"interrupted-v2", schema_version="s1_v1", provenance=prov)
     monkeypatch.setattr(cache_mod.os, "replace", real_replace)
 
     assert _leftover_tmp_files(cache.cache_dir) == []
+    assert old_entry.meta_path.read_bytes() == old_meta_bytes
     assert cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov) == b"stable-v1"
 
 
-def test_failure_on_sidecar_replace_cleans_temp_and_fails_closed(
+def test_overwrite_sidecar_replace_failure_preserves_previous_valid_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression test: failing sidecar os.replace on overwrite must leave old generation intact."""
+    cache = AtomicCache(tmp_path / "cache")
+    prov = _sample_provenance()
+    key = derive_cache_key(schema_version="s1_v1", provenance=prov)
+
+    old_payload = b"valid-old-generation-bytes"
+    old_entry = cache.write(key, old_payload, schema_version="s1_v1", provenance=prov)
+    old_meta_bytes = old_entry.meta_path.read_bytes()
+
+    new_payload = b"new-generation-bytes-failed-sidecar-commit"
+    new_payload_path = cache.cache_dir / f"{key}.{sha256_bytes(new_payload)}.bin"
+
+    real_replace = os.replace
+
+    def fail_sidecar_replace(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
+        if Path(dst) == old_entry.meta_path:
+            raise OSError("simulated failure during sidecar os.replace")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(cache_mod.os, "replace", fail_sidecar_replace)
+    with pytest.raises(CacheWriteError, match="sidecar os.replace"):
+        cache.write(key, new_payload, schema_version="s1_v1", provenance=prov)
+    monkeypatch.setattr(cache_mod.os, "replace", real_replace)
+
+    # Prior generation remains readable, sidecar unchanged, temp files clean, unreferenced payload removed.
+    assert old_entry.payload_path.is_file()
+    assert old_entry.payload_path.read_bytes() == old_payload
+    assert old_entry.meta_path.read_bytes() == old_meta_bytes
+    assert not new_payload_path.exists()
+    assert _leftover_tmp_files(cache.cache_dir) == []
+    assert cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov) == old_payload
+
+
+def test_interruption_after_payload_promoted_before_sidecar_commit_keeps_old_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Crash after new immutable payload is promoted, before sidecar temp write/commit."""
+    cache = AtomicCache(tmp_path / "cache")
+    prov = _sample_provenance()
+    key = derive_cache_key(schema_version="s1_v1", provenance=prov)
+
+    old_payload = b"committed-generation-1"
+    old_entry = cache.write(key, old_payload, schema_version="s1_v1", provenance=prov)
+    old_meta_bytes = old_entry.meta_path.read_bytes()
+
+    real_write_temp = cache_mod._write_temp_fsync
+    new_payload = b"promoted-but-uncommitted-generation-2"
+    new_payload_path = cache.cache_dir / f"{key}.{sha256_bytes(new_payload)}.bin"
+
+    def crash_on_meta_temp(directory: Path, *, prefix: str, suffix: str, data: bytes) -> Path:
+        if ".meta." in prefix:
+            raise OSError("simulated crash after payload promotion before sidecar commit")
+        return real_write_temp(directory, prefix=prefix, suffix=suffix, data=data)
+
+    monkeypatch.setattr(cache_mod, "_write_temp_fsync", crash_on_meta_temp)
+    with pytest.raises(CacheWriteError, match="simulated crash"):
+        cache.write(key, new_payload, schema_version="s1_v1", provenance=prov)
+    monkeypatch.setattr(cache_mod, "_write_temp_fsync", real_write_temp)
+
+    assert old_entry.meta_path.read_bytes() == old_meta_bytes
+    assert old_entry.payload_path.read_bytes() == old_payload
+    assert not new_payload_path.exists()
+    assert _leftover_tmp_files(cache.cache_dir) == []
+    assert cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov) == old_payload
+
+    # Even if an abrupt SIGKILL left the unreferenced new payload on disk, old sidecar still reads old generation.
+    new_payload_path.write_bytes(new_payload)
+    assert cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov) == old_payload
+
+
+def test_initial_write_failure_on_sidecar_replace_cleans_up_and_fails_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     cache = AtomicCache(tmp_path / "cache")
     prov = _sample_provenance()
     key = derive_cache_key(schema_version="s1_v1", provenance=prov)
+    meta_path = cache.cache_dir / f"{key}.meta.json"
+    new_payload = b"initial-partial-write"
+    new_payload_path = cache.cache_dir / f"{key}.{sha256_bytes(new_payload)}.bin"
 
     real_replace = os.replace
-    calls = {"n": 0}
 
-    def fail_second_replace(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
-        calls["n"] += 1
-        if calls["n"] == 2:
-            raise OSError("simulated failure on sidecar replace")
+    def fail_sidecar(src: os.PathLike[str] | str, dst: os.PathLike[str] | str) -> None:
+        if Path(dst) == meta_path:
+            raise OSError("simulated initial sidecar failure")
         real_replace(src, dst)
 
-    monkeypatch.setattr(cache_mod.os, "replace", fail_second_replace)
-    with pytest.raises(CacheWriteError, match="sidecar replace"):
-        cache.write(key, b"partial-write", schema_version="s1_v1", provenance=prov)
+    monkeypatch.setattr(cache_mod.os, "replace", fail_sidecar)
+    with pytest.raises(CacheWriteError, match="initial sidecar failure"):
+        cache.write(key, new_payload, schema_version="s1_v1", provenance=prov)
+    monkeypatch.setattr(cache_mod.os, "replace", real_replace)
 
+    assert not new_payload_path.exists()
     assert _leftover_tmp_files(cache.cache_dir) == []
     with pytest.raises(CacheMissingError):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
@@ -145,12 +228,10 @@ def test_corrupt_payload_and_truncated_payload_rejected(tmp_path: Path) -> None:
     key = derive_cache_key(schema_version="s1_v1", provenance=prov)
     entry = cache.write(key, b"abcdefgh", schema_version="s1_v1", provenance=prov)
 
-    # Same size, flipped byte -> checksum mismatch
     entry.payload_path.write_bytes(b"abcdefgX")
     with pytest.raises(CacheCorruptError, match="checksum"):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    # Truncated -> size mismatch
     entry.payload_path.write_bytes(b"abc")
     with pytest.raises(CacheCorruptError, match="size"):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
@@ -166,9 +247,35 @@ def test_missing_payload_or_sidecar_rejected(tmp_path: Path) -> None:
     with pytest.raises(CacheMissingError, match="sidecar"):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    cache.write(key, b"hello", schema_version="s1_v1", provenance=prov)
+    entry = cache.write(key, b"hello", schema_version="s1_v1", provenance=prov)
     entry.payload_path.unlink()
     with pytest.raises(CacheMissingError, match="payload"):
+        cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
+
+
+@pytest.mark.parametrize(
+    "bad_filename",
+    [
+        "../outside.bin",
+        "/etc/passwd",
+        "subdir/file.bin",
+        "arbitrary.bin",
+        "a" * 64 + "." + "b" * 64 + ".bin",  # syntactically valid but wrong key/sha
+    ],
+)
+def test_rejects_traversal_absolute_and_arbitrary_payload_filenames(
+    tmp_path: Path, bad_filename: str
+) -> None:
+    cache = AtomicCache(tmp_path / "cache")
+    prov = _sample_provenance()
+    key = derive_cache_key(schema_version="s1_v1", provenance=prov)
+    entry = cache.write(key, b"hello", schema_version="s1_v1", provenance=prov)
+
+    sidecar = json.loads(entry.meta_path.read_text(encoding="utf-8"))
+    sidecar["payload_filename"] = bad_filename
+    entry.meta_path.write_text(json.dumps(sidecar), encoding="utf-8")
+
+    with pytest.raises(CacheCorruptError, match="payload_filename"):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
 
@@ -182,17 +289,15 @@ def test_corrupt_and_nonfinite_sidecar_rejected(tmp_path: Path) -> None:
     with pytest.raises(CacheCorruptError):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    bad = json.loads(
-        json.dumps(
-            {
-                "schema_version": "s1_v1",
-                "cache_key": key,
-                "payload_sha256": "0" * 64,
-                "payload_size_bytes": 5,
-                "provenance": prov,
-            }
-        )
-    )
+    bad = {
+        "cache_format_version": CACHE_FORMAT_VERSION,
+        "schema_version": "s1_v1",
+        "cache_key": key,
+        "payload_filename": entry.payload_filename,
+        "payload_sha256": entry.payload_sha256,
+        "payload_size_bytes": 5,
+        "provenance": prov,
+    }
     entry.meta_path.write_text(
         json.dumps(bad).replace('"payload_size_bytes": 5', '"payload_size_bytes": NaN'),
         encoding="utf-8",
@@ -201,42 +306,42 @@ def test_corrupt_and_nonfinite_sidecar_rejected(tmp_path: Path) -> None:
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
 
-def test_wrong_key_schema_mismatch_and_stale_provenance_rejected(tmp_path: Path) -> None:
+def test_wrong_key_format_schema_mismatch_and_stale_provenance_rejected(tmp_path: Path) -> None:
     cache = AtomicCache(tmp_path / "cache")
     prov = _sample_provenance()
     key = derive_cache_key(schema_version="s1_v1", provenance=prov)
-    cache.write(key, b"data", schema_version="s1_v1", provenance=prov)
+    entry = cache.write(key, b"data", schema_version="s1_v1", provenance=prov)
 
-    # Wrong key provided on write/read
     wrong_key = "a" * 64
     with pytest.raises(CacheKeyMismatchError):
         cache.write(wrong_key, b"data", schema_version="s1_v1", provenance=prov)
     with pytest.raises(CacheKeyMismatchError):
         cache.read(wrong_key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    # Tampered sidecar schema_version (still matched by key argument check)
-    entry_meta = cache.cache_dir / f"{key}.meta.json"
-    sidecar = json.loads(entry_meta.read_text(encoding="utf-8"))
-    sidecar["schema_version"] = "s1_old"
-    entry_meta.write_text(json.dumps(sidecar), encoding="utf-8")
-    with pytest.raises(CacheSchemaMismatchError):
+    sidecar = json.loads(entry.meta_path.read_text(encoding="utf-8"))
+    sidecar["cache_format_version"] = "legacy_v1"
+    entry.meta_path.write_text(json.dumps(sidecar), encoding="utf-8")
+    with pytest.raises(CacheSchemaMismatchError, match="format"):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    # Tampered sidecar provenance (stale metadata)
+    sidecar["cache_format_version"] = CACHE_FORMAT_VERSION
+    sidecar["schema_version"] = "s1_old"
+    entry.meta_path.write_text(json.dumps(sidecar), encoding="utf-8")
+    with pytest.raises(CacheSchemaMismatchError, match="schema"):
+        cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
+
     sidecar["schema_version"] = "s1_v1"
     sidecar["provenance"] = {**prov, "stage": "S0"}
-    entry_meta.write_text(json.dumps(sidecar), encoding="utf-8")
+    entry.meta_path.write_text(json.dumps(sidecar), encoding="utf-8")
     with pytest.raises(CacheProvenanceMismatchError):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    # Tampered sidecar cache_key
     sidecar["provenance"] = prov
     sidecar["cache_key"] = "b" * 64
-    entry_meta.write_text(json.dumps(sidecar), encoding="utf-8")
+    entry.meta_path.write_text(json.dumps(sidecar), encoding="utf-8")
     with pytest.raises(CacheKeyMismatchError):
         cache.read(key, expected_schema_version="s1_v1", expected_provenance=prov)
 
-    # Non-bytes payload rejected & invalid key format rejected
     with pytest.raises(CacheWriteError):
         cache.write(key, "not-bytes", schema_version="s1_v1", provenance=prov)  # type: ignore[arg-type]
     with pytest.raises(CacheKeyError):

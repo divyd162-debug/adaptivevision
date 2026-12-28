@@ -19,6 +19,8 @@ htmlcov/
 .tox/
 .nox/
 .venv/
+.venv.backup-*/
+/.runtime/
 venv/
 env/
 

@@ -1,7 +1,7 @@
 {
-  "schema_version": "env_baseline_v1",
+  "schema_version": "env_baseline_v2",
   "stage": "S1",
-  "measurement_scope": "pre_venv_target_mac_baseline",
+  "measurement_scope": "pre_venv_target_mac_baseline_with_project_cpython_update",
   "measured_at_local": "2026-12-28T22:08:52+05:30",
   "measured_at_utc": "2026-12-28T16:38:52Z",
   "status": "measured",
@@ -16,7 +16,7 @@
     "model_note": "Target machine model (MacBook Air M2) is owner-reported; architecture measured via uname -m.",
     "status": "measured"
   },
-  "python_selected": {
+  "host_python_original_pre_venv": {
     "executable": "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12",
     "implementation": "CPython",
     "version": "3.12.4",
@@ -24,7 +24,29 @@
     "pip_version": "24.0",
     "openssl_version": "OpenSSL 3.0.13 30 Jan 2024",
     "uv_available": false,
-    "status": "measured"
+    "measured_at_local": "2026-12-28T22:08:52+05:30",
+    "status": "measured",
+    "note": "Original host interpreter discovered during the pre-venv S1 snapshot; left untouched globally."
+  },
+  "project_python_final": {
+    "executable": "<repo>/.runtime/cpython-3.12.16/bin/python3.12",
+    "venv_executable": "<repo>/.venv/bin/python",
+    "implementation": "CPython",
+    "version": "3.12.16",
+    "architecture": "arm64",
+    "compiler": "Apple clang 14.0.3 (clang-1403.0.22.14.1)",
+    "source_url": "https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tar.xz",
+    "source_sha256": "b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c",
+    "source_sha256_verified": true,
+    "openssl_version": "OpenSSL 3.6.5 29 Sep 2026",
+    "sqlite_version": "3.54.0",
+    "bundled_pip_version": "25.0.1",
+    "bootstrapped_pip_version": "26.3.1",
+    "built_at_local": "2026-12-28T22:27:34+05:30",
+    "built_at_utc": "2026-12-28T16:57:34Z",
+    "previous_venv_backup": "<repo>/.venv.backup-cp3124-20261228",
+    "status": "measured",
+    "note": "Built from official Python.org security-release source inside ignored .runtime/ using pre-existing Mac build tools only. Did not replace or modify host CPython 3.12.4."
   },
   "memory": {
     "physical_total_bytes": 8589934592,
