@@ -24,8 +24,10 @@ generations are never garbage-collected prematurely.
 
 from __future__ import annotations
 
+import errno
 import os
 import re
+import stat
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -154,6 +156,79 @@ def _write_temp_fsync(directory: Path, *, prefix: str, suffix: str, data: bytes)
     return tmp_path
 
 
+def _read_regular_file_nofollow(path: Path, *, label: str) -> bytes:
+    """Read a regular file without following symlinks; reject symlinks/non-regular objects."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError as exc:
+        raise CacheMissingError(f"missing {label}: {path.name}") from exc
+    except OSError as exc:
+        raise CacheCorruptError(f"failed to stat {label} {path.name}: {exc}") from exc
+
+    if stat.S_ISLNK(st.st_mode):
+        raise CacheCorruptError(f"unsafe {label} is a symlink: {path.name}")
+    if not stat.S_ISREG(st.st_mode):
+        raise CacheCorruptError(f"unsafe {label} is not a regular file: {path.name}")
+
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise CacheCorruptError(f"unsafe {label} is a symlink: {path.name}") from exc
+        if exc.errno == errno.ENOENT:
+            raise CacheMissingError(f"missing {label}: {path.name}") from exc
+        raise CacheCorruptError(f"failed to open {label} {path.name}: {exc}") from exc
+
+    try:
+        fst = os.fstat(fd)
+        if not stat.S_ISREG(fst.st_mode):
+            raise CacheCorruptError(f"unsafe {label} is not a regular file: {path.name}")
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1
+            return handle.read()
+    except CacheError:
+        raise
+    except OSError as exc:
+        raise CacheCorruptError(f"failed to read {label} {path.name}: {exc}") from exc
+    finally:
+        if fd >= 0:
+            os.close(fd)
+
+
+def _inspect_existing_payload(
+    path: Path,
+    *,
+    expected_bytes: bytes,
+    expected_sha256: str,
+) -> str:
+    """Return 'missing', 'valid', or 'corrupt'; raise CacheCorruptError for symlinks/non-regular."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return "missing"
+    except OSError as exc:
+        raise CacheCorruptError(f"failed to stat existing payload {path.name}: {exc}") from exc
+
+    if stat.S_ISLNK(st.st_mode):
+        raise CacheCorruptError(f"refusing to trust or follow symlink payload: {path.name}")
+    if not stat.S_ISREG(st.st_mode):
+        raise CacheCorruptError(f"existing payload path is not a regular file: {path.name}")
+
+    try:
+        existing = _read_regular_file_nofollow(path, label="existing payload")
+    except CacheMissingError:
+        return "missing"
+
+    if (
+        len(existing) == len(expected_bytes)
+        and sha256_bytes(existing) == expected_sha256
+        and existing == expected_bytes
+    ):
+        return "valid"
+    return "corrupt"
+
+
 def _fsync_dir_best_effort(directory: Path) -> None:
     try:
         dir_fd = os.open(directory, os.O_RDONLY)
@@ -178,11 +253,10 @@ class AtomicCache:
         return self.cache_dir / f"{cache_key}.meta.json"
 
     def _referenced_payload_filename(self, meta_path: Path) -> str | None:
-        if not meta_path.is_file():
-            return None
         try:
-            sidecar = parse_strict_json_bytes(meta_path.read_bytes())
-        except (OSError, ValueError):
+            raw = _read_regular_file_nofollow(meta_path, label="cache metadata sidecar")
+            sidecar = parse_strict_json_bytes(raw)
+        except (CacheError, ValueError):
             return None
         if isinstance(sidecar, Mapping):
             name = sidecar.get("payload_filename")
@@ -255,7 +329,15 @@ class AtomicCache:
             # Track currently committed payload before touching anything.
             prior_payload_filename = self._referenced_payload_filename(meta_path)
 
-            if not payload_path.is_file():
+            payload_state = _inspect_existing_payload(
+                payload_path,
+                expected_bytes=payload,
+                expected_sha256=payload_sha256,
+            )
+            if payload_state in {"missing", "corrupt"}:
+                # Never trust a pre-existing filename without verifying contents.
+                # For missing or corrupt regular files, write and fsync a fresh temp
+                # file and atomically replace payload_path before committing sidecar.
                 payload_tmp = _write_temp_fsync(
                     self.cache_dir,
                     prefix=f".{validated_key}.payload.",
@@ -264,7 +346,7 @@ class AtomicCache:
                 )
                 os.replace(payload_tmp, payload_path)
                 payload_tmp = None
-                promoted_new_payload = True
+                promoted_new_payload = payload_state == "missing"
                 _fsync_dir_best_effort(self.cache_dir)
 
             meta_tmp = _write_temp_fsync(
@@ -319,13 +401,10 @@ class AtomicCache:
             provenance=expected_provenance,
         )
         meta_path = self._meta_path(validated_key)
-        if not meta_path.is_file():
-            raise CacheMissingError(f"missing cache metadata sidecar: {meta_path.name}")
-
+        sidecar_raw = _read_regular_file_nofollow(meta_path, label="cache metadata sidecar")
         try:
-            sidecar_raw = meta_path.read_bytes()
             sidecar = parse_strict_json_bytes(sidecar_raw)
-        except (OSError, ValueError) as exc:
+        except ValueError as exc:
             raise CacheCorruptError(f"corrupt cache sidecar {meta_path.name}: {exc}") from exc
 
         if not isinstance(sidecar, Mapping) or set(sidecar.keys()) != _SIDECAR_KEYS:
@@ -379,13 +458,7 @@ class AtomicCache:
             expected_sha256=expected_sha256,
         )
         payload_path = self.cache_dir / payload_filename
-        if not payload_path.is_file():
-            raise CacheMissingError(f"missing referenced cache payload: {payload_filename}")
-
-        try:
-            payload = payload_path.read_bytes()
-        except OSError as exc:
-            raise CacheCorruptError(f"failed to read cache payload {payload_filename}: {exc}") from exc
+        payload = _read_regular_file_nofollow(payload_path, label="referenced cache payload")
 
         if len(payload) != expected_size:
             raise CacheCorruptError(
