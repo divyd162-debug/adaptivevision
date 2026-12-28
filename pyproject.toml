@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=75.0", "wheel>=0.45"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adaptivevision"
+version = "0.1.0"
+description = "Feedback-Aware Industrial Visual Anomaly Detection with Controlled Memory Adaptation"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Numerical arrays and deterministic array/data handling (Process D)
+    "numpy>=2.0,<3.0",
+    # Distance reference (cdist sqeuclidean) and Gaussian smoothing foundation (Process D)
+    "scipy>=1.14,<2.0",
+    # Image/mask decoding and preprocessing foundation (Process A)
+    "pillow>=11.0,<13.0",
+    # Reference metric parity (average_precision_score, AUROC/AP) (Process D)
+    "scikit-learn>=1.5,<2.0",
+    # BLAS/OpenMP runtime inspection and thread-count control (01_HARDWARE_AND_ENVIRONMENT.md §3)
+    "threadpoolctl>=3.5,<4.0",
+    # Strict typed configuration validation (extra="forbid", strict=True)
+    "pydantic>=2.10,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    # Unit, contract, and fail-closed test runner
+    "pytest>=8.3,<10.0",
+    # Reproducible hash-pinned lockfile generation (installed strictly inside .venv)
+    "pip-tools>=7.4,<8.0",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"adaptivevision.provenance" = ["env_baseline.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"

@@ -5,9 +5,12 @@
 .idea/
 .vscode/
 
-# Python
+# Python & packaging
 __pycache__/
 *.py[cod]
+*.egg-info/
+/build/
+/dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -26,7 +29,7 @@ env/
 *.pem
 *.key
 
-# Datasets and derived artifacts (keep outside Git)
+# Datasets, weights, serialized binaries, caches, and logs (keep outside Git)
 /data/
 /datasets/
 /raw_data/
@@ -37,6 +40,7 @@ env/
 /weights/
 /feature_cache/
 /embeddings/
+/logs/
 /mlruns/
 *.pt
 *.pth
@@ -47,6 +51,11 @@ env/
 *.npz
 *.mmap
 *.parquet
+*.bin
+*.h5
+*.hdf5
+*.pkl
+*.joblib
 *.tar
 *.tar.gz
 *.zip
@@ -55,3 +64,4 @@ env/
 *.tmp
 *.partial
 *.lock.tmp
+*.tmp_eval_*

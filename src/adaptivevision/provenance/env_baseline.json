@@ -1,0 +1,99 @@
+{
+  "schema_version": "env_baseline_v1",
+  "stage": "S1",
+  "measurement_scope": "pre_venv_target_mac_baseline",
+  "measured_at_local": "2026-12-28T22:08:52+05:30",
+  "measured_at_utc": "2026-12-28T16:38:52Z",
+  "status": "measured",
+  "os": {
+    "product_name": "macOS",
+    "product_version": "26.6.2",
+    "build_version": "25G83",
+    "status": "measured"
+  },
+  "cpu": {
+    "architecture": "arm64",
+    "model_note": "Target machine model (MacBook Air M2) is owner-reported; architecture measured via uname -m.",
+    "status": "measured"
+  },
+  "python_selected": {
+    "executable": "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12",
+    "implementation": "CPython",
+    "version": "3.12.4",
+    "architecture": "arm64",
+    "pip_version": "24.0",
+    "openssl_version": "OpenSSL 3.0.13 30 Jan 2024",
+    "uv_available": false,
+    "status": "measured"
+  },
+  "memory": {
+    "physical_total_bytes": 8589934592,
+    "physical_total_gib": 8.0,
+    "physical_total_decimal_gb": 8.59,
+    "status": "measured"
+  },
+  "disk_repository_volume": {
+    "filesystem": "/dev/disk3s1",
+    "mount_point": "/System/Volumes/Data",
+    "block_size_bytes": 1024,
+    "total_bytes": 245107195904,
+    "total_decimal_gb": 245.107,
+    "total_gib": 228.274,
+    "used_bytes": 126491119616,
+    "used_decimal_gb": 126.491,
+    "used_gib": 117.804,
+    "available_bytes": 87701753856,
+    "available_decimal_gb": 87.702,
+    "available_gib": 81.679,
+    "reported_capacity_percent": 60,
+    "hard_stop_threshold_decimal_gb": 25.0,
+    "hard_stop_passed": true,
+    "status": "measured"
+  },
+  "swap": {
+    "total_mib": 6144.0,
+    "used_mib": 5466.88,
+    "free_mib": 677.12,
+    "encrypted": true,
+    "status": "measured",
+    "note": "Point-in-time reading reflecting concurrent background desktop workload during S1 measurement."
+  },
+  "vm_stat": {
+    "page_size_bytes": 16384,
+    "pages_free": 3953,
+    "pages_active": 92284,
+    "pages_inactive": 83829,
+    "pages_speculative": 7959,
+    "pages_throttled": 0,
+    "pages_wired_down": 101919,
+    "pages_purgeable": 2,
+    "pages_file_backed": 60252,
+    "pages_anonymous": 123820,
+    "pages_stored_in_compressor": 1057388,
+    "pages_occupied_by_compressor": 197401,
+    "pageins": 14014817,
+    "pageouts": 177870,
+    "swapins": 1771588,
+    "swapouts": 2258916,
+    "status": "measured"
+  },
+  "memory_pressure": {
+    "system_wide_memory_free_percent": 38,
+    "pages_free": 3896,
+    "pages_purgeable": 4,
+    "pages_active": 92306,
+    "pages_inactive": 83841,
+    "pages_speculative": 7973,
+    "pages_throttled": 0,
+    "pages_wired_down": 101927,
+    "pages_used_by_compressor": 197401,
+    "status": "measured"
+  },
+  "deferred_or_unavailable": {
+    "mps_availability_and_parity": "not_installed_in_s1 (PyTorch deferred to S5/S6)",
+    "pytorch_torchvision_versions": "not_installed_in_s1",
+    "faiss_in_main_env": "prohibited_in_main_env",
+    "blas_openmp_runtime_info": "recorded separately post-venv via threadpoolctl in S1 report (not present pre-venv)",
+    "thermal_and_throughput_benchmarks": "unavailable_in_s1 (measured in S6/S9)"
+  }
+}
