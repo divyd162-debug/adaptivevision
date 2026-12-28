@@ -1,6 +1,6 @@
 # Dataset Acquisition, Integrity, Deduplication and Split Protocol
 
-**Status:** Pre-data protocol (`protocol-v0.9-pre-data` candidate, 28 December 2026). Data acquisition and `S3` local audit have not yet run. Owner-approved decisions (`OD-06`, `OD-07`, `OD-10`, `OD-18`) are incorporated; `OD-08`, `OD-11`, `OD-19`, and `OD-26` checkpoints/thresholds are **procedure-locked** awaiting `S3` evidence and finalization at `S4` (`protocol-v0.95-split-locked`). **The protocol is not yet frozen.**
+**Status:** Pre-data protocol (`protocol-v0.9-pre-data` published signed tag; **not yet frozen**). `S2` rights, official source metadata, external `DATA_ROOT` plan, and `OD-20` exclusion are completed (**28 December 2026**; zero datasets or model weights downloaded). `S3` local inventory/audit and `S4` partition locking have not yet run. Owner-approved decisions (`OD-06`, `OD-07`, `OD-10`, `OD-18`, `OD-20`) are incorporated; `OD-08`, `OD-11`, `OD-19`, and `OD-26` checkpoints/thresholds are **procedure-locked** awaiting `S3` evidence and finalization at `S4` (`protocol-v0.95-split-locked`).
 
 ## 1. Dataset source, intended scope, and category-coverage disclosure
 
@@ -12,15 +12,100 @@ Official Spot-Diff taxonomy groups VisA into 4 complex-structure PCB (`pcb1`–`
 - **Mandatory coverage disclosure:** these five categories cover **3 complex-structure PCB** and **2 multiple-instance** products and provide **zero single-instance category coverage**. All generalization claims must be scoped accordingly. Never silently replace a confirmatory category.
 - **Pilot candidate pool (disjoint from confirmatory):** 4 single-instance (`cashew`, `chewinggum`, `fryum`, `pipe_fryum`) and 2 multiple-instance (`macaroni1`, `macaroni2`). **No pilot category names are selected in S0**; selection occurs at `S4` under the counts-only Option P-1 procedure (§6.4).
 
-MVTec AD is an optional limited baseline parity check (`OD-20`), using its own separate `256→224` center-crop path. MVTec AD2, ShiftBench, and RoboCook-TAD are excluded from mandatory dependencies.
+**MVTec AD is excluded from this protocol version (`OD-20`, owner-approved/closed 28 December 2026).** It is optional rather than part of the primary VisA study, its [official dataset page](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) states **CC BY-NC-SA 4.0** and explicitly prohibits commercial use, and its download flow is form-gated. Reintroducing MVTec AD requires a controlled protocol amendment. MVTec AD2, ShiftBench, and RoboCook-TAD remain excluded from mandatory dependencies.
 
-## 2. Acquisition and legal controls (`S2` — download separately gated)
+## 2. Acquisition plan, rights, and external `DATA_ROOT` contract (`S2` — download separately gated)
 
-- Download only from the official documented dataset source after explicit download authorization.
-- Record source URL, retrieval date, archive filename, archive SHA-256, extracted file count, and retrieved internal license metadata.
-- Preserve dataset attribution/citation in outputs.
-- Never commit the dataset, derived images, masks, descriptors, embeddings, feature caches, or temporary Pixel AP files to GitHub.
-- Confirm actual dataset license and any terms before redistribution. VisA's listed CC BY 4.0 does not transfer to unrelated datasets or linked repositories.
+**No dataset or model-weight download is authorized in `S2`.** This section documents the verified public source metadata, licence obligations, evidence limitations, storage layout, and acquisition preflight required before any later separately authorized download.
+
+### 2.1 Official VisA sources and metadata verification (28 December 2026)
+
+| Field | Verified public metadata | Verification surface / notes |
+|---|---|---|
+| AWS Open Data registry | <https://registry.opendata.aws/visa/> | `HTTP/2 200` checked 28 Dec 2026 |
+| S3 bucket / object key | `amazon-visual-anomaly` / `VisA_20220922.tar` | Registry page & Spot-Diff README |
+| Region / ARN | `us-west-2` / `arn:aws:s3:::amazon-visual-anomaly/VisA_20220922.tar` | Registry states AWS CLI access without an AWS account (`--no-sign-request`) |
+| Update frequency | `"Not updated"` | Registry page text |
+| Archive totals | 10,821 images (9,621 normal, 1,200 anomalous), 12 classes in 3 domains, image- & pixel-level annotations | **Public archive totals only — never substitute for post-dedup `N_eff`/`A_eff` counts** |
+| Official Spot-Diff repository | <https://github.com/amazon-research/spot-diff> → <https://github.com/amazon-science/spot-diff> | `HTTP/2 301` redirect to `amazon-science/spot-diff` (`HTTP/2 200`) verified 28 Dec 2026 |
+| Direct archive URL | `https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar` | Documented in Spot-Diff README (**not** fetched in `S2`) |
+| Documented archive layout | `<category>/Data/Images/{Normal,Anomaly}`, `<category>/Data/Masks/Anomaly`, `<category>/image_anno.csv` | Spot-Diff README states normal-image masks are not stored to save space (note: README tree shows `image_anno.csv` while prose says `image_annot.csv`; verify exact filename in `S3`) |
+| Canonical citation | Zou, Yang, Jongheon Jeong, Latha Pemula, Dongqing Zhang, and Onkar Dabeer. *"SPot-the-Difference Self-Supervised Pre-training for Anomaly Detection and Segmentation."* `arXiv:2207.14315` (2022). | Spot-Diff README BibTeX (`ECCV 2022`) |
+| S3 metadata-only `HEAD` | `aws s3api head-object --bucket amazon-visual-anomaly --key VisA_20220922.tar --region us-west-2 --no-sign-request` | **Not executed: AWS CLI is unavailable locally**; no tool was installed, no `GET` request was issued, and no alternate download or mirror was attempted |
+
+### 2.2 CC BY 4.0 licence, attribution obligations, and evidence limitations
+
+- **Licence URLs verified (`HTTP/2 200`, 28 Dec 2026):** [CC BY 4.0 deed](https://creativecommons.org/licenses/by/4.0/) and [CC BY 4.0 legal code](https://creativecommons.org/licenses/by/4.0/legalcode). Both the AWS Open Data registry (linking to `https://creativecommons.org/licenses/by/4.0/`) and the Spot-Diff README (`"The data is released under the CC BY 4.0 license."`) state **CC BY 4.0**.
+- **Obligations:** CC BY 4.0 permits sharing and adaptation, including commercial use, provided the user gives appropriate credit/attribution, includes a link to the licence, and indicates if changes were made, in a reasonable manner that does **not** suggest licensor endorsement.
+- **Licence scope boundary:** VisA's CC BY 4.0 licence applies only to the VisA dataset. Do **not** infer that it covers Spot-Diff repository code (whose GitHub top-level `LICENSE` metadata reports **`Apache-2.0`**), PatchCore code, pretrained model weights, or any unrelated dataset.
+- **Evidence limitations (honest pre-retrieval disclosure):**
+  - Because the archive has **not** been downloaded, its internal `LICENSE`, README, and any additional notices inside `VisA_20220922.tar` have **not** been inspected.
+  - Neither the cited registry page nor the Spot-Diff README publishes a verified archive **SHA-256** checksum or a reliable archive **byte-size** figure. **Neither value is invented here; both remain pending metadata/retrieval verification.**
+  - An S3 `ETag` (if returned by a future metadata-only `HEAD`) is **opaque metadata** and must **never** be treated as a SHA-256 checksum.
+
+### 2.3 External `DATA_ROOT` storage contract and planned layout
+
+`DATA_ROOT` is an environment-supplied **absolute directory strictly outside the Git worktree**, configured only at the later authorized acquisition step:
+
+- **Fail-closed resolution:** no default path may point inside the repository. Future acquisition tools must fail closed if `DATA_ROOT` is unset, empty, relative, unreadable, or resolves (after symlink/canonical resolution) inside the Git worktree.
+- **Privacy & host-hygiene rules:** never hard-code the user's home directory or personal absolute paths in tracked files. Do not create `$DATA_ROOT`, edit shell profiles, export persistent environment variables, or alter filesystem permissions during `S2`. Do not inspect or delete unrelated user files.
+- **Storage location status:** `$DATA_ROOT` may reside on the internal APFS volume or a separately mounted storage device; **the actual location is not selected in `S2`** and remains unresolved for the later acquisition gate.
+
+Planned layout (archive retained separately from extracted files):
+
+```text
+$DATA_ROOT/
+└── visa/
+    ├── source/
+    │   └── VisA_20220922.tar      # Immutable original downloaded archive (never modified)
+    ├── extracted/
+    │   └── VisA/                  # Extracted archive tree (read-only input to S3)
+    ├── manifests/
+    │   └── source_manifest.json   # Provenance, checksums, S3 metadata, notice inspection
+    ├── audit/                     # S3/S4 inventory, dedup, adjudication, and split records
+    └── scratch/                   # Disposable temporary extraction/sort/audit work files
+```
+
+- `source/`: retains the unmodified official archive for reproducibility and re-hashing.
+- `extracted/`: contains the extracted `VisA/` directory tree, kept separate from `source/` so extraction issues never overwrite the original tarball.
+- `manifests/`: stores `source_manifest.json` and future signed provenance records.
+- `audit/`: holds local `S3`–`S4` inventory, duplicate-audit, and adjudication outputs kept outside Git.
+- `scratch/`: isolates disposable temporary files (never mixed with `source/`, `extracted/`, or Git).
+
+### 2.4 Future `source_manifest.json` required fields
+
+Once an authorized download runs, `$DATA_ROOT/visa/manifests/source_manifest.json` must record:
+
+- Dataset identifier and canonical citation (`Zou et al., arXiv:2207.14315 (2022)`).
+- Registry URL, documentation URL (noting `amazon-research` → `amazon-science` redirect), and canonical archive URL.
+- S3 bucket (`amazon-visual-anomaly`), object key (`VisA_20220922.tar`), region (`us-west-2`), and ARN.
+- Metadata retrieval timestamp in UTC.
+- S3 `ContentLength`, `LastModified`, opaque `ETag`, and server-provided checksum fields if actually returned (null/absent otherwise — never fabricated).
+- Locally computed archive **SHA-256** after authorized download.
+- Licence identifier (`CC BY 4.0`), licence URI (`https://creativecommons.org/licenses/by/4.0/`), evidence URLs, and the recorded result of inspecting internal licence/README/notice files inside the archive.
+- Extraction file count and integrity-audit status after authorized retrieval.
+
+### 2.5 Read-only free-space snapshot and acquisition preflight
+
+Read-only measurement on the repository volume at `2026-12-28T17:26:45Z` (`df -k .`; `/dev/disk3s1`, mounted on `/System/Volumes/Data`):
+
+- **Total capacity:** `245,107,195,904` B (`245.107` decimal GB / `228.274` GiB).
+- **Used:** `128,768,253,952` B (`128.768` decimal GB / `119.925` GiB).
+- **Available:** `85,424,611,328` B (`85.425` decimal GB / `79.558` GiB; APFS `61%` capacity).
+- **Comparison to historical S1 snapshot:** S1 measured `87.702` decimal GB (`81.679` GiB) available at `2026-12-28T16:38:52Z` (prior to creating `.venv` / building `CPython 3.12.16`). The current reading is **`-2.277` decimal GB** lower and reflects a separate point-in-time snapshot, **not** an archive-size estimate.
+
+**Limitations and unchanged gates:**
+
+- This measurement does **not** prove that the future archive + extraction + audit/scratch + feature-cache workload will fit, because VisA archive bytes, extracted size, and real FP32 cache bytes are unmeasured, and the actual `DATA_ROOT` volume is **not yet selected**.
+- Existing S1/S6 free-space gates remain **unchanged** (`<25 GB` decimal hard stop; `25–54 GB` decimal one-category-at-a-time mode; `>=55 GB` decimal coexistence considered only after actual cache measurement and reserve check — see [`01_HARDWARE_AND_ENVIRONMENT.md`](../validation/01_HARDWARE_AND_ENVIRONMENT.md)). No new numerical thresholds are invented here.
+- The future **download gate** must re-measure free space on the actual selected `DATA_ROOT` volume and account jointly for archive bytes, extraction space, audit/scratch space, and the later one-category feature-cache requirement.
+
+### 2.6 Legal and repository hygiene gates
+
+- Download only from the official documented source (`SRC-01`/`SRC-08`) after **explicit separate download authorization**.
+- Preserve dataset attribution, citation, licence link, and modification notices in outputs.
+- Never commit the dataset, derived images, masks, descriptors, embeddings, feature caches, model weights, or temporary Pixel AP files to GitHub.
+- Confirm internal archive licence/notice files before any redistribution or derived artifact sharing.
 
 ## 3. Raw inventory (`S3`, Process A)
 
@@ -115,7 +200,7 @@ Flag deterministically if `N_eff < 140`, `Eval_N < 120`, `Eval_A < 50`, `k <= 16
 **Procedure-locked awaiting `S3` inspection (finalized at `S4`, `protocol-v0.95-split-locked`):**
 
 - **Fail-closed image policy (`OD-19`):** no silent mode conversions, non-opaque alpha compositing, or unsupported-mode coercion. Inspect real VisA image modes, EXIF tags, alpha channels, and dimensions in `S3` before finalizing exceptions and the exact preprocessing manifest at `S4`.
-- **Proposed VisA geometry (custom no-padding, distinct from canonical MVTec `256→224` center-crop parity path):** apply `PIL.ImageOps.exif_transpose` consistently to image and mask; replicate grayscale `L` to RGB; reject/adjudicate non-opaque alpha and unsupported modes; short side `224`; long side `16 * floor((224 * long_side / short_side) / 16 + 0.5)`; Pillow bilinear resize; FP32 `[0, 1]`; ImageNet normalization.
+- **Proposed VisA geometry (custom no-padding, distinct from canonical PatchCore/MVTec `256→224` center-crop geometry; MVTec AD itself is excluded under `OD-20`):** apply `PIL.ImageOps.exif_transpose` consistently to image and mask; replicate grayscale `L` to RGB; reject/adjudicate non-opaque alpha and unsupported modes; short side `224`; long side `16 * floor((224 * long_side / short_side) / 16 + 0.5)`; Pillow bilinear resize; FP32 `[0, 1]`; ImageNet normalization.
 - **Mask resize policy (`OD-11`):** convert mask to grayscale, threshold `> 0`, then resize using **one dataset/category-wide rule** (never switch per image based on model results). Recommend **any-positive area pooling** as primary small-defect-preserving rule, paired with a mandatory `S3` comparison against nearest-neighbour resize reporting empty-mask rates and positive-area dilation. Finalize at `S4` from `S3` mask statistics only.
 
 ## 8. Patch-to-mask spatial telemetry (`OD-12`, owner-approved 28 December 2026)
