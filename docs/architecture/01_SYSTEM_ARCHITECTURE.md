@@ -1,6 +1,6 @@
 # System Architecture
 
-**Status:** Pre-data logical architecture (`protocol-v0.9-pre-data` candidate, 28 December 2026); hardware validation remains unmeasured until `S1`/`S6`/`S9`.
+**Status:** Logical architecture under the **published `S0` pre-data baseline** (`protocol-v0.9-pre-data`, signed annotated tag object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, not a Verified badge). `S0` accepted, `S1` accepted, `S2` completed, `S3` not started; **scientific protocol remains pre-data and is NOT fully frozen.** `S1` host baseline is measured; ML/workload validation remains unmeasured until `S6`/`S9`.
 
 ## 1. Architectural principles
 

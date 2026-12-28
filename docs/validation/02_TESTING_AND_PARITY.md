@@ -1,6 +1,6 @@
 # Testing, Numerical Parity and Acceptance Gates
 
-**Status:** Pre-data validation contract (`protocol-v0.9-pre-data` candidate, 28 December 2026). All `OD-09` numeric gate floors/cutoffs remain **OPEN until the pre-S9 owner gate (`protocol-v0.98-gates-locked`)**.
+**Status:** Validation contract under the **published `S0` pre-data baseline** (`protocol-v0.9-pre-data`, signed annotated tag object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, not a Verified badge; `S0` accepted, `S1` accepted, `S2` completed, `S3` not started). **Scientific protocol remains pre-data and is NOT yet frozen.** All `OD-09` numeric gate floors/cutoffs remain **OPEN until the pre-`S9` owner gate (`protocol-v0.98-gates-locked`)**.
 
 ## 1. Testing layers
 

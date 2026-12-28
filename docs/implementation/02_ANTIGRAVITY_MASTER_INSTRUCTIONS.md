@@ -10,7 +10,7 @@ Act as a careful research engineer and implementation agent. Implement only the 
 
 - Initial publication (`38bd567df03803084d0e92fcf3944e05a86ce8f8`), reconciliations (`7631ed7`, `10389a9`), and planning-review baseline (`60daf9f30143ec443f304cf9eef4712384fe45d9`) are recorded in Git history. `docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md` is a completed historical record only — do not run it again.
 - **Standing owner authorization (28 December 2026):** S0 and all future planned project software implementation phases (`S0`–`S14` code, tests, docs, project-local environment setup and pinned project dependencies in the relevant phase, normal commits, and normal pushes) are authorized without recurring per-phase authorization requests.
-- **Each phase retains its own dependencies, acceptance criteria, and stop conditions** (`01_IMPLEMENTATION_ROADMAP.md`, `03_MILESTONE_ACCEPTANCE.md`). In particular, **S0 ends at documentation/specification closure** — do not start `S1` inside an S0 task.
+- **Each phase retains its own dependencies, acceptance criteria, and stop conditions** (`01_IMPLEMENTATION_ROADMAP.md`, `03_MILESTONE_ACCEPTANCE.md`). In particular, **`S2` ends at rights/acquisition planning and documentation reconciliation** — do not start `S3` or download datasets/model weights without explicit separate authorization.
 - **Separately gated (require explicit separate authorization):**
   1. dataset acquisition/downloads;
   2. model-weight downloads;
@@ -19,7 +19,7 @@ Act as a careful research engineer and implementation agent. Implement only the 
   5. repository visibility changes (`OD-22`);
   6. global/system-level modifications;
   7. destructive deletion.
-- Standing authorization is **not** a scientific protocol freeze. Do not tag `protocol-v0.9-pre-data` until independent S0 audit passes.
+- Standing authorization is **not** a scientific protocol freeze. The independent `S0` audit passed and the signed annotated tag **`protocol-v0.9-pre-data`** (tag object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH signature verification passed; GitHub API reports `unknown_key`, **not** a GitHub Verified badge) is **already published**. **Do not recreate, move, retarget, or replace this existing tag.** Current state: `S0` accepted & signed-tagged, `S1` accepted, `S2` completed, `S3` not started; the scientific protocol remains pre-data and **NOT** fully frozen.
 
 ## 3. Authority rules
 
@@ -53,7 +53,7 @@ Act as a careful research engineer and implementation agent. Implement only the 
 
 ## 6. Engineering constraints
 
-- Keep raw data, masks, checkpoints, descriptors, feature caches, temporary Pixel AP files, logs, and run artifacts out of Git. (Hardened `.gitignore` entries belong to `S1`.)
+- Keep raw data, masks, checkpoints, descriptors, feature caches, temporary Pixel AP files, logs, and run artifacts out of Git. (Hardened `.gitignore` entries were completed in `S1`.)
 - Never persist per-run FP32 pixel maps; compute exact Pixel AP via bounded-memory external sort with temp files outside Git deleted in `finally`.
 - Use explicit configs, typed schemas, cross-run `entry_id` (`OD-25`), and provenance.
 - Use FP32 by default; never silently drop precision.

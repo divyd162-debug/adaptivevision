@@ -1,6 +1,6 @@
 # Data, Configuration and Artifact Contracts
 
-**Status:** Pre-data contracts (`protocol-v0.9-pre-data` candidate, 28 December 2026). `.gitignore` hardening (`.bin`, `.h5`, `.hdf5`, `.pkl`, `.joblib`, `/logs/`) belongs to `S1`, not `S0`.
+**Status:** Data, configuration, and artifact contracts under the **published `S0` pre-data baseline** (`protocol-v0.9-pre-data`, signed annotated tag object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, not a Verified badge). `S0` accepted, `S1` accepted (`.gitignore` hardening for `.bin`, `.h5`, `.hdf5`, `.pkl`, `.joblib`, `/logs/` and atomic cache completed in `S1`), `S2` completed, `S3` not started. **Scientific protocol remains pre-data and is NOT fully frozen.**
 
 ## 1. Stable identifiers
 

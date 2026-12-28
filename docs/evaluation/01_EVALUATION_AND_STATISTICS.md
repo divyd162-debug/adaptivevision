@@ -1,6 +1,6 @@
 # Evaluation Metrics, Estimands and Statistical Analysis
 
-**Status:** Pre-data specification (`protocol-v0.9-pre-data` candidate, 28 December 2026). Reasoning-level choices (`OD-16`, `OD-21`, `OD-27`, `OD-28`, H2 CI acceptance rule, strict-`>` ROC, 3-tuple promotion labels, exact Pixel AP) are locked here. **All `OD-09` and `OD-17` numeric thresholds/margins (including `delta_min` and optional `Delta_alt`) and all five `H4` inference choices remain OPEN and must be locked strictly after `S7` and before `S9` (`protocol-v0.98-gates-locked`) with zero pilot or confirmatory Eval outcomes visible.**
+**Status:** Evaluation specification under the **published `S0` pre-data baseline** (`protocol-v0.9-pre-data`, signed annotated tag object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, not a Verified badge; `S0` accepted, `S1` accepted, `S2` completed, `S3` not started). Reasoning-level choices (`OD-16`, `OD-21`, `OD-27`, `OD-28`, H2 CI acceptance rule, strict-`>` ROC, 3-tuple promotion labels, exact Pixel AP) are locked here. **Scientific protocol remains pre-data and is NOT yet frozen: all `OD-09` and `OD-17` numeric thresholds/margins (including `delta_min` and optional `Delta_alt`) and all five `H4` inference choices remain OPEN and must be locked strictly after `S7` and before `S9` (`protocol-v0.98-gates-locked`) with zero pilot or confirmatory Eval outcomes visible.**
 
 ## 1. Evaluation timing and pixel-map policy
 

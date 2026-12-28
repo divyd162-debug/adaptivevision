@@ -1,6 +1,6 @@
 # Claude S1–S12 to Gemini M0.4.1 C1–C12 Crosswalk
 
-**Status:** Reconstructed crosswalk synchronized through S0 (`protocol-v0.9-pre-data` candidate, 28 December 2026). Not a one-to-one mapping by row number; several Gemini ledger entries combine multiple Claude findings.
+**Status:** Reconstructed crosswalk synchronized against the **published `S0` pre-data baseline** (`protocol-v0.9-pre-data`, signed annotated tag object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, not a Verified badge; `S0` accepted, `S1` accepted, `S2` completed, `S3` not started; **scientific protocol remains pre-data and is NOT yet frozen**). Not a one-to-one mapping by row number; several Gemini ledger entries combine multiple Claude findings.
 
 | Claude finding | Subject | Gemini ledger coverage | Status after S0 (28 Dec 2026) |
 |---|---|---|---|
