@@ -119,7 +119,7 @@ Single canonical spec: [`02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGO
 - Strict `score > threshold` for both retrospective TPR@FPR and FPR@TPR.
 - Promotion telemetry preserves all labels: `(origin; s1, s2)` for `m=2`, `(origin; s1)` for `m=1`.
 - `OD-12` mask proxies: binary `8×8`, positive fraction in `8×8`, labelled `3×3` neighbourhood sensitivity (none = true receptive field).
-- `OD-28` bootstrap: `B_boot = 2,000`, paired stratified Eval-cluster bootstrap, 95% percentile CIs, `PCG64`, image AUROC/AP only, conditional on selected categories and realized seed set.
+- `OD-28` bootstrap: `B_boot = 2,000`, paired stratified Eval-cluster bootstrap, 95% percentile CIs, `PCG64`, declared **image-level AUROC/AP** contrasts only (`D−B`, `D−C`, `Pi(eta)`, `X−A`), conditional on selected categories and realized seed set; does **not** silently extend to H4 fixed-`tau0` FPR/TPR measures or decide any of the five open H4 inference choices (`OD-17`).
 - **No persistent per-run FP32 pixel maps**; persist image-level scores (`eval_scores.npz`) only.
 
 ## 13. Pilot and confirmatory separation & pre-S9 gate timing
@@ -135,9 +135,9 @@ Two disjoint pilot categories selected at `S4` via counts-only Option P-1 (`OD-0
 ## 14. Primary and secondary hypotheses
 
 - **H1 — Poisoning harm:** `Pi(30%) = AUROC_B(30%,10%) - AUROC_B(0%,10%) < 0`, reported in closed-loop and Frozen-A common-queue modes with realized dose.
-- **H2 — Safeguard policy:** closed-loop `D - B` at `(30%,10%)` vs owner-locked `delta_min >= 0` (`OD-17`) and co-joint anti-freeze (`OD-09`). Do not claim `m=2` prevents poisoning.
+- **H2 — Safeguard policy:** closed-loop `Delta_primary = D - B` at `(30%,10%)` with owner-locked practical margin `delta_min >= 0` (`OD-17`, pending pre-S9). Under the accepted H2 CI rule (`01_EVALUATION_AND_STATISTICS.md` §8.2), the `OD-28` 95% paired stratified Eval-cluster bootstrap interval must lie strictly above `delta_min` (`L_95(Delta_primary) > delta_min`), **and** the co-primary anti-freeze criterion must also pass (CI alone is insufficient). Optional `Delta_alt` (if declared at pre-S9 lock) uses `(Delta_alt - delta_min) > 2.8016 × SE(Delta_primary)` strictly as a sensitivity check for the H2 CI criterion only (not anti-freeze or overall H2 power; never compare `delta_min` directly to `MDE80`). Does **not** decide H4 inference; do not claim `m=2` prevents poisoning or claim adequate power without `Delta_alt`.
 - **H3 — Diagnostic `D - C`:** closed-loop includes queue divergence; common-queue still combines delay, volume, and disposal loss.
-- **H4 — Clean-feedback utility at `(0%,0%)`:** three separate paired fixed-`tau0` measures comparing D vs Frozen A (Eval-normal FPR change, Eval-defect TPR change, AUROC non-inferiority) plus promotion/admission counts; tests adaptation on the **represented held-out distribution** (not production shift); all 5 inference choices open under `OD-17` until pre-S9.
+- **H4 — Clean-feedback utility at `(0%,0%)`:** three separate paired fixed-`tau0` measures comparing D vs Frozen A (Eval-normal FPR change, Eval-defect TPR change, AUROC non-inferiority) plus promotion/admission counts; tests adaptation on the **represented held-out distribution** (not production shift); all 5 inference choices open under `OD-17` until pre-S9 (`OD-28` does **not** silently govern H4 inference or fixed-`tau0` FPR/TPR intervals).
 
 ## 15. End-of-stream evaluation
 

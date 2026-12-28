@@ -1,6 +1,6 @@
 # Evaluation Metrics, Estimands and Statistical Analysis
 
-**Status:** Pre-data specification (`protocol-v0.9-pre-data` candidate, 28 December 2026). Reasoning-level choices (`OD-16`, `OD-21`, `OD-27`, `OD-28`, strict-`>` ROC, 3-tuple promotion labels, exact Pixel AP) are locked here. **All `OD-09` and `OD-17` numeric thresholds, margins, and H4 inference choices remain OPEN and must be locked strictly after `S7` and before `S9` (`protocol-v0.98-gates-locked`) with zero pilot or confirmatory Eval outcomes visible.**
+**Status:** Pre-data specification (`protocol-v0.9-pre-data` candidate, 28 December 2026). Reasoning-level choices (`OD-16`, `OD-21`, `OD-27`, `OD-28`, H2 CI acceptance rule, strict-`>` ROC, 3-tuple promotion labels, exact Pixel AP) are locked here. **All `OD-09` and `OD-17` numeric thresholds/margins (including `delta_min` and optional `Delta_alt`) and all five `H4` inference choices remain OPEN and must be locked strictly after `S7` and before `S9` (`protocol-v0.98-gates-locked`) with zero pilot or confirmatory Eval outcomes visible.**
 
 ## 1. Evaluation timing and pixel-map policy
 
@@ -116,11 +116,11 @@ Report per run (counts always alongside fractions):
   1. Within each category, resample normal Eval cluster IDs with replacement within the normal stratum.
   2. Within each category, resample anomaly Eval cluster IDs with replacement within the anomaly stratum.
   3. Apply the **exact same sampled cluster IDs** to all arms, noise conditions, and experimental seeds in that category.
-  4. Recompute paired effects (`D−B`, `D−C`, `Pi(eta)`, `X−A`, `H4` contrasts).
+  4. Recompute paired image-level AUROC/AP effects (`D−B`, `D−C`, `Pi(eta)`, `X−A`).
   5. Average paired effects across seeds within each category.
   6. Average category effects with equal category weight (`1/5`).
 - **Scope limits:** do **not** resample the five purposively selected categories as a random sample of all industrial products; do **not** resample seeds as independent Eval datasets. The interval is conditional on the selected categories (zero single-instance coverage) and realized seed set.
-- **Metric scope:** primary **image-level AUROC/AP** contrasts only. Do **not** claim Pixel AP confidence intervals unless a dedicated computationally feasible cluster-bootstrap implementation is explicitly tested and documented.
+- **Metric scope and `H4` boundary:** `OD-28`'s specified 95% percentile interval scope is the declared **image-level AUROC/AP** contrasts only. Do **not** silently extend this interval procedure to `H4`'s fixed-`tau0` FPR and TPR measures, and do **not** claim Pixel AP confidence intervals unless a dedicated computationally feasible cluster-bootstrap implementation is explicitly tested and documented. Do **not** interpret any computed `H4` interval as an acceptance bound under the current S0 protocol: `H4` inference remains governed by the five unresolved `OD-17` choices (§8.2 — point estimate vs bound, confidence construction, queue mode, aggregation/reversal handling, and co-primary pass structure). Any decision to use `OD-28` for `H4`'s AUROC measure, or a separate procedure for `H4`'s fixed-`tau0` FPR and TPR measures, must be explicitly made at the post-`S7`/pre-`S9` `OD-17` lock.
 
 ### Level 2: Between-seed variation
 Report every seed-level delta, mean, sample SD, median, min, and max per category and contrast. Because `split_seed=0` (`OD-10`) fixes Eval clusters across seeds, do not divide Eval-sampling SEs by `sqrt(S)`.
@@ -136,19 +136,29 @@ Five purposively selected categories (`3` complex-structure PCB, `2` multiple-in
 
 ### 8.2 Hypotheses
 - **H1 — Poisoning harm:** `Pi(30%) = AUROC_B(30%,10%) - AUROC_B(0%,10%) < 0`, reported in both closed-loop and Frozen-A common-queue modes with realized dose and `OD-28` conditional CI.
-- **H2 — Safeguard policy:** closed-loop `Delta_primary = D - B` at `(30%,10%)` evaluated against owner-locked practical threshold `delta_min >= 0` (`OD-17`, pending pre-S9) and the co-primary anti-freeze criterion. Do **not** claim `m=2` prevents poisoning: recurring defect subtypes or `(D; N,N)` cross-label matches can corroborate.
+- **H2 — Safeguard policy (primary closed-loop `Delta_primary = D - B` at `(30%,10%)`):**
+  - **Practical margin:** `delta_min >= 0`; its numerical value remains an open `OD-17` owner decision (locked strictly post-`S7`/pre-`S9`). Do **not** invent `delta_min` and do **not** claim adequate study power merely because a margin is non-negative.
+  - **Accepted H2 confidence-interval rule:** use the paired stratified Eval-cluster bootstrap specified by `OD-28` (§7) for the 95% confidence interval of `Delta_primary`. H2's confidence-interval criterion passes **only** when the **entire 95% paired interval lies strictly above `delta_min`** — equivalently, its lower endpoint satisfies `L_95(Delta_primary) > delta_min`.
+  - **Co-primary anti-freeze requirement:** the co-primary anti-freeze criterion (`OD-09`/`OD-17`) must **also** pass. Satisfying the confidence-interval condition alone is insufficient to support H2.
+  - **Optional `Delta_alt` sensitivity interpretation (CI criterion only):** `Delta_alt` is optional and, if declared by the owner, must be recorded at the post-`S7`/pre-`S9` gate before any pilot or confirmatory Eval outcomes are inspected. The approximate two-sided 95% / 80%-power sensitivity condition is:
+
+    `(Delta_alt - delta_min) > 2.8016 × SE(Delta_primary)`
+
+    Explicitly label this as a sensitivity condition for the **H2 confidence-interval criterion only**, **not** for anti-freeze power or overall H2 power. Do **not** compare `delta_min` itself directly to `MDE80`. If no `Delta_alt` is declared, report CI half-width and `MDE80` sensitivity only; do **not** claim adequate H2 power based on that comparison.
+  - **Boundary with `H4` & poisoning caveat:** this H2 rule does **not** constitute an `H4` inference decision; all five `H4` choices remain open under `OD-17`. Do **not** claim `m=2` prevents poisoning: recurring defect subtypes or `(D; N,N)` cross-label matches can corroborate.
 - **H3 — Diagnostic `D - C`:** closed-loop includes queue divergence; Frozen-A common-queue still combines delay, lower volume, and disposal loss.
 - **H4 — Clean-feedback utility at `(0%, 0%)`:** retain **three separate paired fixed-`tau0` measures** comparing Arm D against Frozen Arm A (plus promotion/admission counts):
   1. **Eval-normal FPR change at fixed `tau0`:** `Delta_FPR_norm = FPR_D(tau0) - FPR_A(tau0)` (negative = false-alarm reduction).
   2. **Eval-defect TPR change at fixed `tau0`:** `Delta_TPR_def = TPR_D(tau0) - TPR_A(tau0)` (negative = missed-defect harm).
   3. **AUROC non-inferiority:** `AUROC_D - AUROC_A` (against owner-locked margin `-delta_AUC`).
   - **Represented-distribution limitation:** because `split_seed=0` draws `Stream` and `Eval` from the same post-dedup cluster pool, H4 tests adaptation on the **represented held-out distribution**, **not** robustness to deliberate production distribution shift.
-  - **Five unresolved `H4` inference decisions (`OD-17`, OPEN until pre-S9 — do not invent!):**
+  - **Five unresolved `H4` inference decisions (`OD-17`, OPEN until pre-S9 — do not invent; `OD-28` does NOT silently decide these!):**
     1. Point estimate vs confidence-bound rule;
     2. Confidence level, one-sided vs two-sided construction, bound direction, and strict vs non-strict inequality (a one-sided 95% bound is not interchangeable with a two-sided 95% CI endpoint);
     3. Queue mode for acceptance (closed-loop operational vs Frozen-A common-queue diagnostic);
     4. Category and seed aggregation plus reversal reporting;
     5. Co-primary pass structure (whether all three measures plus promotion/adaptation counts must pass jointly).
+  - Any decision to use `OD-28` for `H4`'s AUROC measure, or a separate procedure for `H4`'s fixed-`tau0` FPR and TPR measures, must be explicitly made at the post-`S7`/pre-`S9` `OD-17` lock. Do **not** interpret any computed `H4` interval as an acceptance bound under the current S0 protocol.
   - **No invented values:** `delta_min`, `delta_AUC`, `delta_FPR`, `delta_TPR`, and optional `Delta_alt` remain **OPEN pending the pre-S9 owner gate**.
 
 ### 8.3 Hardened G3 anti-freeze definitions (measures locked; numeric floors OPEN until pre-S9 `OD-09`)
