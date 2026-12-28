@@ -145,7 +145,7 @@ Score held-out Eval once per run using the final memory state (`M_t = M0 ∪ M_d
 
 ## 16. Staged protocol states (not frozen in S0)
 
-- **`protocol-v0.9-pre-data`** (S0 candidate — tag withheld until independent S0 audit passes): reasoning-level specs and deterministic procedures locked.
+- **`protocol-v0.9-pre-data`** (published signed annotated tag — object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, **not** a GitHub Verified badge): reasoning-level specs and deterministic procedures locked (`S0` accepted, `S1` accepted, `S2` completed, `S3` not started; scientific protocol remains pre-data and not frozen).
 - **`protocol-v0.95-split-locked`** (S4): `OD-08`, `OD-11`, `OD-19`, `OD-26` checkpoints/bands, and signed manifests locked.
 - **`protocol-v0.98-gates-locked`** (post-S7, pre-S9): `OD-09` and `OD-17` locked with zero Eval visible.
 - **`protocol-v1.0-pilot-ready`** (S9/S10): S5 pin, S6 backend lock, and `OD-13`–`OD-15` locked from label-blind S9 evidence.

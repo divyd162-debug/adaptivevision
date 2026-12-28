@@ -2,7 +2,7 @@
 
 **Project:** AdaptiveVision  
 **Full title:** Feedback-Aware Industrial Visual Anomaly Detection with Controlled Memory Adaptation  
-**Status:** Pre-data charter (`protocol-v0.9-pre-data` candidate, 28 December 2026; scientific protocol not yet frozen)
+**Status:** Pre-data charter (28 December 2026): `S0` accepted & signed-tagged (`protocol-v0.9-pre-data`, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verification passed, GitHub API reports `unknown_key`, not a Verified badge), `S1` accepted, `S2` completed, `S3` not started; scientific protocol remains pre-data and not yet frozen.
 
 ## 1. Purpose
 
