@@ -142,6 +142,22 @@ Exact byte/RGB deduplication is deterministic; near-duplicate grouping follows t
 
 Deduplication produces **deduplication-defined source clusters** — it does **not** prove physical-specimen independence or statistical independence (pose/lighting-shifted repeats or correlated batch variation may remain separate clusters).
 
+### 4.1 `S3` newly pinned parameters (`pHash`/`dHash`, `Process B-dup`) and open alignment/residual gap
+
+*(Recorded in `S3` without modifying the published `protocol-v0.9-pre-data` tag. Exact similarity bands, manual `must-link`/`cannot-link` adjudication, and `OD-18`/`OD-26` complete-linkage clustering remain **pending human adjudication**.)*
+
+- **Perceptual retrieval (`Process A`, S1 `.venv`: `numpy==2.5.5`, `pillow==12.3.0`, `scipy==1.18.1`):**
+  - `dHash` (64-bit): `exif_transpose -> L -> resize((9, 8), LANCZOS) -> arr[:, 1:] > arr[:, :-1] -> packbits(big)`.
+  - `pHash` (64-bit): `exif_transpose -> L -> resize((32, 32), LANCZOS) -> float64 scipy.fft.dctn(type=2, norm="ortho")[:8, :8] -> > median(63 AC coeffs excl DC) -> packbits(big)`.
+  - Metric: Hamming distance (`0..64`); exploratory retrieval band `min(dHash, pHash) <= 10` (diagnostic only — **not** an auto-merge threshold; shared-template collapse confirmed on `candle` with `499,759 / 604,450` pairs at Hamming `0`).
+- **Independent global descriptor pass (`Process B-dup`, `OD-26`, isolated `.runtime/bdup-venv` locked in [`requirements-bdup.lock`](../../requirements-bdup.lock)):**
+  - Model & licence: `facebook/dinov2-small` (`SRC-28`), immutable HF revision `ed25f3a31f01632728cabb09d1542f84ab7b0056`, **`Apache-2.0`** (verified on HF model card/README and `facebookresearch/dinov2` SPDX). Selected over `timm/vit_small_patch14_dinov2.lvd142m`, whose `config.json` still listed `cc-by-nc-4.0`.
+  - Weights (stored outside Git): `model.safetensors`, `88,249,960` B, SHA-256 `ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1` (matches HF LFS blob SHA-256); `config.json` (`547` B, `1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d`); `preprocessor_config.json` (`436` B, `14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828`).
+  - Runtime: `CPython 3.12.16`, `torch==2.16.0`, `transformers==5.27.1`, `safetensors==0.8.0`, `numpy==2.5.5`, `pillow==12.3.0` (`41` non-`pip` packages hash-pinned in `requirements-bdup.lock`; S1 `.venv` untouched; zero FAISS).
+  - Extraction spec: offline `local_files_only=True`, `exif_transpose`, official `BitImageProcessor` (`shortest_edge=256`, `BICUBIC` resample=3, center crop `224×224`, rescale `1/255`, ImageNet mean/std), `last_hidden_state[:, 0, :]` (`CLS` token, `384-D` FP32), L2 unit normalization `v / max(||v||_2, 1e-12)`, cosine similarity (distance = `1 - cosine`).
+  - Device & parity: `mps` (`batch_size=16`, `torch.inference_mode()`), 12-image CPU-vs-MPS parity `rel_frobenius = 3.56e-06`, `max_per_row_rel_l2 = 4.95e-06`, `max_abs = 9.82e-07`, `max_cosine_gap = 1.19e-07`, `mps_repeat_max_abs = 0.0`; throughput `41.1 img/s` (`263.4s` extraction). Descriptor array `(10821, 384)` `float32` (`16,621,184` B, disposable after `S4`).
+- **Open alignment/residual specification gap:** §4 step 6 requires inspecting *"aligned difference/residual images, visual evidence (contact sheets), and local structure"*, but **no alignment transform, reference frame, residual metric, display resolution, or colormap** is specified yet. Blind v2 visual review sheets provide **raw side-by-side comparisons only** (`aligned_residual_checked: false`); generating residual overlays requires a minimal explicit decision (proposed `OD-29` or `OD-26` addendum) before residual generation.
+
 ## 5. Stable cluster identity and deterministic ordering (`OD-10`)
 
 For each cluster:
