@@ -1,5 +1,22 @@
 # AdaptiveVision — Comprehensive Integrated Project Re-Planning and Architecture Review
 
+> [!IMPORTANT]
+> **HISTORICAL PLANNING / AUDIT ARTIFACT (28 December 2026 — S0 completed on baseline `60daf9f30143ec443f304cf9eef4712384fe45d9`).**
+>
+> This document is retained solely as a **historical planning and pre-S0 audit record** (including the 19-gap audit and Claude/ChatGPT reconciliation rounds 1–3). It is **NOT** an active or alternative source of truth and must **NOT** override the canonical authoritative documents listed in [`docs/00_DOCUMENT_MAP.md`](../00_DOCUMENT_MAP.md).
+>
+> **S0 outcome (28 December 2026):** Standing owner authorization was recorded for S0 and future planned software implementation phases (separate gates remain for dataset downloads, model-weight downloads, actual pilot/confirmatory runs, public release, repository visibility changes, global/system modifications, and destructive deletion). Authoritative docs were reconciled as the **`protocol-v0.9-pre-data` candidate** (tag withheld pending independent S0 audit). Closed in S0: `OD-01`, `OD-03` (fail-closed — superseding any earlier `0.50 * tau_patch` fallback discussion below), `OD-12`, `OD-16`, `OD-21`, `OD-24` (append-only `M_dyn`), `OD-25` (cross-run `entry_id` excluding `run_id`), `OD-27` (Frozen-A common-queue), `OD-28` (`B_boot=2,000` paired stratified cluster bootstrap). Procedure-locked: `OD-08` (Option P-1), `OD-11`, `OD-19`, `OD-26` (`Process B-dup`). Remaining open: `OD-09` & `OD-17` (post-S7, pre-S9 `v0.98-gates-locked`), `OD-13`–`OD-15` (post-S9), `OD-20` (S2), `OD-22` (observed `PUBLIC` visibility mismatch recorded). See canonical docs:
+> - [`docs/governance/01_DECISION_REGISTER.md`](../governance/01_DECISION_REGISTER.md)
+> - [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](../architecture/02_ALGORITHM_SPECIFICATION.md)
+> - [`docs/evaluation/01_EVALUATION_AND_STATISTICS.md`](../evaluation/01_EVALUATION_AND_STATISTICS.md)
+> - [`docs/data/01_DATASET_AND_INTEGRITY_PROTOCOL.md`](../data/01_DATASET_AND_INTEGRITY_PROTOCOL.md)
+> - [`docs/governance/04_SOURCE_REGISTER.md`](../governance/04_SOURCE_REGISTER.md)
+> - [`docs/implementation/01_IMPLEMENTATION_ROADMAP.md`](../implementation/01_IMPLEMENTATION_ROADMAP.md)
+> - [`docs/research/03_REVIEW_HISTORY_AND_CHANGELOG.md`](../research/03_REVIEW_HISTORY_AND_CHANGELOG.md)
+>
+> *The original pre-S0 draft text below is preserved unchanged for historical audit traceability.*
+
+> **Original Pre-S0 Draft Header (historical — superseded by S0 above):**
 > **DRAFT FOR INDEPENDENT REVIEW — NOT OWNER-APPROVED — NOT THE AUTHORITATIVE IMPLEMENTATION PLAN.**
 >
 > - **Original review baseline commit:** `10389a93245d4b5190382cb4bd3ef12e6d93b8fe` (`main`, `docs: reconcile owner decisions and quarantine audit`, 2026-12-28 02:49:47 +0530).

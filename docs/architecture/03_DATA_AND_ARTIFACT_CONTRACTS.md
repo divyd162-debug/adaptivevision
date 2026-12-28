@@ -1,102 +1,113 @@
 # Data, Configuration and Artifact Contracts
 
-**Status:** Draft contracts for implementation review.
+**Status:** Pre-data contracts (`protocol-v0.9-pre-data` candidate, 28 December 2026). `.gitignore` hardening (`.bin`, `.h5`, `.hdf5`, `.pkl`, `.joblib`, `/logs/`) belongs to `S1`, not `S0`.
 
 ## 1. Stable identifiers
 
-- `image_id`: SHA-256 or stable canonical ID derived from dataset-relative path and raw file hash; must remain stable across runs.
-- `cluster_id`: SHA-256 of canonical category plus sorted member paths.
+- `image_id`: SHA-256 or stable canonical ID derived from dataset-relative POSIX path and raw file hash; stable across runs.
+- `cluster_id`: SHA-256 of canonical UTF-8 JSON `{category, members}` (sorted keys, compact separators `(",", ":")`, sorted POSIX relative paths).
 - `patch_idx`: zero-based stable row-major index in the patch grid.
-- `run_id`: deterministic ID from canonical configuration, category, seed and split manifest hash; do not use timestamps as the only identity.
-- `entry_id`: deterministic within-run quarantine identifier derived from `(run_id, step_added, origin_image_id, origin_patch_idx)`. *(Tie-break note: document exact string/hash serialization in config because `(distance, entry_id, input_patch_idx)` sorts by `entry_id` on exact distance ties.)*
+- `run_id`: deterministic ID from canonical configuration, category, seed, queue mode, and split manifest hash; never rely on timestamps as the only identity.
+- `entry_id` (**owner-approved `OD-25`, 28 December 2026**): cross-run stable digest that **excludes `run_id`**:
+
+  `entry_id = SHA256(json.dumps([step_added, origin_image_id, origin_patch_idx], separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()`
+
+  - `step_added`: 1-based integer.
+  - `origin_image_id`: canonical stable string.
+  - `origin_patch_idx`: 0-based integer.
+  - Lowercase SHA-256 hexadecimal output (64 chars).
+  - Persist `run_id` independently; the **composite persistence key is `(run_id, entry_id)`**. Hard-fail on duplicate `(run_id, entry_id)`.
 
 ## 2. Configuration schema
 
 Every run configuration must declare:
 
-- protocol version and approved protocol commit;
-- category, split manifest ID/hash, Fit size;
-- model architecture, layers, weight enum/hash;
-- preprocessing spec and code hash;
-- patch extraction and embedding dimensions;
-- coreset ratio, sampler source commit, projection details and seed;
-- distance metric and dtype;
-- `tau0` / `tau_patch` quantile method and values;
-- `split_seed` (fixed `0` per owner-approved `OD-10`, 28 December 2026) and category/representative policy (`OD-07`, `OD-18`);
-- epsilon estimator (`OD-01`), `alpha_sup` (`0.20` primary; `0.30`/`0.50` sensitivity per `OD-02`), order-statistic method (`method="higher"`), aggregation order (`median` within cluster, `median` across clusters), `epsilon_corr_raw` (FP64) / `epsilon_corr` (FP32), calibration IDs, `M_cal`, `K`, tie counts, and fallback status (`OD-03`);
-- arm, noise rates, stream order seed, reviewer seeds, queue mode, immediate sequential review flag (`OD-23`), and review budget (`B=30`);
-- quarantine quorum (`m=2` primary; `m=1` sensitivity per `OD-04`), `TTL=15` (`OD-05`), `support_patch_disposal="discard_immediately"`, `Qmax=450`, `Kmax=900`, `candidate_scope="gated_top30"`, rank-then-gate rule, and matching order `(distance, entry_id, input_patch_idx)` (canonical: `02_ALGORITHM_SPECIFICATION.md`);
-- software versions, OS, architecture, device and thread configuration.
+- staged protocol version tag and commit SHA;
+- category, split manifest ID/hash, Fit size (`OD-13`);
+- model architecture, layers, weight enum/SHA-256, pinned 40-char upstream PatchCore commit (`S5`);
+- preprocessing spec (`OD-11`, `OD-19`) and code hash;
+- patch extraction and embedding dimensions, per-canvas `RescaleSegmentor` config;
+- coreset ratio, sampler source commit, legacy NumPy + Torch seeds;
+- distance metric (`sqeuclidean`, no `sqrt`), FP32 dtype, `min(d2_M0, d2_Mdyn)` guard;
+- `tau0` / `tau_patch` quantile method (`method="higher"`) and values;
+- `split_seed` (`0`, `OD-10`), representative policy (`OD-07`), duplicate clustering & descriptor pin (`OD-18`, `OD-26`);
+- epsilon estimator (`OD-01`), `alpha_sup` (`0.20` primary; `0.30`/`0.50` sensitivity, `OD-02`), `method="higher"`, median within cluster then across clusters, `epsilon_corr_raw` (FP64), `epsilon_corr` (FP32), `M_cal`, `K`, tie counts, and fail-closed `OD-03` validity/ineligibility status and reason (never a fallback multiplier);
+- arm, noise rates, stream order seed, independent domain-separated `PCG64` reviewer seeds, queue mode (`closed_loop` vs `common_queue` Frozen-A per `OD-27`), immediate sequential review flag (`OD-23`), and review budget (`B=30`);
+- `M_dyn` policy (`append_only`, no dedup/eviction, `OD-24`), quarantine quorum (`m=2` primary; `m=1` sensitivity, `OD-04`), `TTL=15` (`OD-05`), `support_patch_disposal="discard_immediately"`, `Qmax=450`, `Kmax=900`, `candidate_scope="gated_top30"`, rank-then-gate rule, `OD-25` `entry_id` schema, and match order `(distance, entry_id, input_patch_idx)` (canonical: `02_ALGORITHM_SPECIFICATION.md`);
+- mask spatial telemetry settings (`OD-12`: binary `8×8`, positive fraction in `8×8`, labelled `3×3` neighbourhood proxy);
+- evaluation settings: AU-PRO excluded (`OD-21`), strict `score > threshold` ROC rule, exact bounded-memory external-sort Pixel AP parameters (temp dir outside Git), `OD-16` aggregation, `OD-28` bootstrap (`B_boot=2000`, `PCG64`, seed domain);
+- software versions, OS, architecture, device, and thread configuration.
 
-Reject unknown or missing fields that can change scientific behaviour. Use a schema version and explicit defaults; avoid implicit defaults for research parameters.
+Reject unknown or missing fields that can change scientific behaviour. No implicit defaults for research parameters.
 
 ## 3. Image feature cache
 
-Each cached image record should include:
+Each cached image shard record must include:
 
-- image and cluster IDs;
+- `image_id` and `cluster_id`;
 - source image SHA-256;
-- decoded image shape/mode and preprocessing geometry;
-- feature tensor/patch matrix dtype and dimensions;
-- model/weights/source commit identifiers;
+- decoded image shape/mode and preprocessing canvas `(H, W)` / patch grid `(H_g, W_g)`;
+- feature tensor/patch matrix dtype (FP32) and dimensions `[P, 1024]`;
+- model/weights/upstream commit identifiers;
 - preprocessing and extractor code hashes;
-- relevant package versions and device;
-- cache schema version and shard checksum.
+- package versions and device (`CPU` or `MPS` — never mixed within a study);
+- cache schema version and SHA-256 shard checksum.
 
-Cache key must cover input manifest hash, split manifest hash, upstream commit, checkpoint hash, preprocessing, feature code, layer names, patch size/stride, embedding dims, dtype, coreset config/seed where relevant, platform/OS and package versions. Simulation result cache additionally includes policy code hash, calibration hash, random seed derivation version, stream and noise config, matching/quarantine code hash and metric version.
+Cache key covers input manifest hash, split manifest hash, upstream commit, checkpoint hash, preprocessing, feature code, layer names, patch size/stride, embedding dims, dtype, coreset config/seeds where relevant, platform/OS, and package versions. Simulation result cache additionally covers policy code hash, calibration hash, `OD-03` status, seed derivation version, stream/noise config, queue mode (`closed_loop` vs `common_queue`), matching/quarantine code hash, and metric version.
 
 ## 4. Atomic cache writing
 
-- Write to unique temporary file in the same filesystem.
+- Write to unique temporary file on the same filesystem.
 - Flush and `fsync` where supported.
 - Calculate SHA-256 sidecar.
 - Atomically rename with `os.replace`.
-- On load, validate schema, shape, dtype, manifest/config key and checksum.
-- Hard-fail on stale, partial or mismatched shards. Never silently concatenate incompatible feature caches.
+- On load, validate schema, shape, dtype, manifest/config key, and checksum.
+- Hard-fail on stale, partial, or mismatched shards. Never silently concatenate incompatible feature caches.
 
 ## 5. Run event log
 
-Append-only structured events, preferably JSONL or an equivalent schema:
+Append-only structured JSONL events (every quarantine entry record keyed by composite `(run_id, entry_id)`):
 
-- image scored;
-- alarm created;
-- queue enqueue/dequeue;
-- review occurred;
-- reviewer draw and reviewer label;
-- candidate selection;
+- image scored (`d2_M0`, `d2_Mdyn`, `score_t`, alarm flag);
+- alarm created & queue enqueue/dequeue (identifying `closed_loop` vs Frozen-A `common_queue`);
+- review occurred (`r`, `B_used`);
+- reviewer draw metadata and reviewer label (`N` | `D`);
+- candidate selection (`top30`, `gated_top30`, rank-then-gate distances vs `M0` and `M_t`);
 - gate result;
-- immediate admission;
-- quarantine entry creation (`entry_id`, `step_added`, `origin_cluster_id`, `origin_image_id`, `origin_patch_idx`, remaining horizon `E(r0) = min(15, B_used - r0)`);
+- immediate admission (B/C): **attempted admission event count** vs **actual appended vector count**, plus exact/near-duplicate diagnostic vs existing `M_dyn` (`OD-24` — diagnostic only, never alters admission);
+- quarantine entry creation (`run_id`, `entry_id`, `step_added`, `origin_cluster_id`, `origin_image_id`, `origin_patch_idx`, `E(r0) = min(15, B_used - r0)`);
 - geometric support opportunity (pre-competition: `entry_id`, `step`, `incoming_image_id`, `incoming_cluster_id`, `min_distance`, ineligible/repeated-cluster flag);
-- ineligible pair excluded during pre-filtering or inline cluster-uniqueness re-check (reason: `origin_cluster` | `already_supported_cluster`);
+- ineligible pair excluded during pre-filtering or inline re-check (reason: `origin_cluster` | `already_supported_cluster`);
 - accepted support vote (`entry_id`, `step`, `supporting_image_id`, `supporting_cluster_id`, `input_patch_idx`, `distance`, `support_rank_for_entry`);
 - consumed support patch record (`input_image_id`, `input_cluster_id`, `input_patch_idx`, `step`, `supported_entry_id`, `disposed=true`, `supported_entry_eventual_fate`: `promoted` | `expired` | `pending`);
-- patch-competition loss and split-vote dilution records (eligible pair skipped because patch was consumed by another entry, or sibling entries from same `origin_image_id` holding partial votes from distinct supporting clusters without promoting);
-- promotion (`entry_id`, `promotion_step`, `promotion_delay = promotion_step - step_added`, `inter_vote_delays`, `support_cluster_ids`, original-vector hash check);
+- patch-competition loss and split-vote dilution records;
+- promotion (`entry_id`, `promotion_step`, `promotion_delay = promotion_step - step_added`, `inter_vote_delays`, `support_cluster_ids`, original-vector hash check, attempted vs appended count, duplicate diagnostic vs `M_dyn`);
 - expiry (`entry_id`, `expiry_step`, `supports_at_expiry`, `support_cluster_ids`, `geometric_support_opportunity_count`, `assignment_realized_support_count`);
 - pending at budget/stream end (`entry_id`, `status=pending`, `supports_at_horizon`, `pending_at_horizon_E_r0`, `geometric_support_opportunity_count`, `assignment_realized_support_count`, right-censored flag);
-- step snapshot (`|M_dyn|`, `|Q|` before expiry / after expiry / after insertion, `cumulative_created`, memory state hash);
-- offline-only audit fields attached to origin and supporting clusters (ground-truth labels and spatial mask-overlap proxies — strictly marked offline-only and inaccessible to runtime policy);
+- step snapshot (`|M_dyn|`, `|Q|` before expiry / after expiry / after insertion, `cumulative_created`, cumulative attempted admissions vs appended vectors, memory state hash);
+- offline-only audit fields strictly inaccessible to runtime policy: origin **and** support true labels — **3-tuples `(origin_label; support_label_1, support_label_2)` for `m=2` and 2-tuples `(origin_label; support_label_1)` for `m=1`** (never omitting the origin label!) — plus `OD-12` mask-overlap proxies (binary `8×8`, positive fraction in `8×8`, labelled `3×3` neighbourhood proxy);
 - run checkpoint and termination (`B_used`, reason: `budget_exhausted` | `stream_exhausted`).
 
-Do not place unnecessary personal data in logs. Ground-truth labels may be retained for offline analysis but must be marked and kept inaccessible to queue/admission functions.
+Do not place personal data in logs.
 
-## 6. Required outputs
+## 6. Required outputs and persistent pixel-map prohibition
 
-Per category/seed/arm/noise/queue mode:
+Per `(category, seed, arm, noise, queue_mode)`:
 
 - config JSON and hash;
 - input/split manifest references;
-- calibration artifact;
-- initial M0 artifact reference and checksum;
-- event log;
-- final memory manifest and checksum;
-- evaluation score arrays;
-- image metrics and pixel metrics;
-- cluster-bootstrap output and seed-level deltas;
-- telemetry summary;
-- warnings, gate outcomes and runtime/resource measurements.
+- calibration artifact (including `epsilon_corr_raw` FP64, `epsilon_corr` FP32, `M_cal`, `K`, tie counts, `OD-03` status);
+- initial `M0` artifact reference and checksum;
+- event log (`.jsonl`);
+- final `M_dyn` reference manifest and checksum;
+- **image-level evaluation score arrays only** (`eval_scores.npz`);
+- image metrics, exact Pixel AP, strict-`>` matched operating points, and fixed-`tau0` `H4` rates (`metrics.json`);
+- `OD-28` paired stratified cluster-bootstrap output (image AUROC/AP only) and seed-level deltas;
+- telemetry summary (including G3 quantities `N_norm_correct`, `N_promo_D`, `U_promo_D`, `N_admit_C`, `R_D_to_C`);
+- warnings, gate outcomes, and runtime/resource measurements.
+
+> **Explicit persistent FP32 pixel-map prohibition:** Do **NOT** persist per-run FP32 Eval pixel anomaly maps! At `224×336` across `300` Eval images (`~86.13 MiB/run`), persisting maps would consume `~103.04 GiB` (`S=5`) / `~206.08 GiB` (`S=10`) for `245S` (1 Fit), or `~412.16 GiB` for `490S` (`Fit-20 + Fit-40` w/ OFAT), exhausting the 256 GB target SSD. Write bounded temporary Pixel AP score/label/sort-run files strictly **outside Git** (configurable external temp directory), `unlink()` them immediately in **`finally` paths** (plus startup orphan purge), and persist only scalar `Pixel AP` and compact image-level arrays.
 
 ## 7. Data retention and Git policy
 
-Git stores source code and small text documentation/config templates only. Raw data, masks, weights, feature caches, model banks, reports with per-image confidential material and large intermediate artifacts remain outside Git or in a separate owner-approved artifact store. Add conservative `.gitignore` entries before any code work.
+Git stores source code (from `S1` onward) and small text documentation/config templates only. Raw data, masks, weights, `Process B-dup` descriptors, feature caches, model banks, temporary Pixel AP files, logs, reports with confidential/per-image material, and large artifacts remain outside Git. Conservative `.gitignore` additions (`.bin`, `.h5`, `.hdf5`, `.pkl`, `.joblib`, `/logs/`) are scheduled in **`S1`**, not `S0`.

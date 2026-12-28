@@ -1,124 +1,195 @@
 # Evaluation Metrics, Estimands and Statistical Analysis
 
-**Status:** Draft; final aggregation and decision rules require owner approval.
+**Status:** Pre-data specification (`protocol-v0.9-pre-data` candidate, 28 December 2026). Reasoning-level choices (`OD-16`, `OD-21`, `OD-27`, `OD-28`, strict-`>` ROC, 3-tuple promotion labels, exact Pixel AP) are locked here. **All `OD-09` and `OD-17` numeric thresholds, margins, and H4 inference choices remain OPEN and must be locked strictly after `S7` and before `S9` (`protocol-v0.98-gates-locked`) with zero pilot or confirmatory Eval outcomes visible.**
 
-## 1. Evaluation timing
+## 1. Evaluation timing and pixel-map policy
 
-After each run completes its stream and adaptation, score Eval exactly as specified using the final memory state. Eval is not used for queue creation, feedback, parameter selection, threshold selection, epsilon choice, pilot adjustment or model selection. Report baseline and final-state diagnostics separately if both are retained; the confirmatory endpoint is the predeclared final-state endpoint.
+After each run completes its stream and adaptation, score held-out Eval once using the final memory state (`M_t = M0 ∪ M_dyn`). Eval never enters queue creation, feedback, calibration, threshold selection, `OD-03`, `OD-08`, `OD-09`, `OD-17`, or model selection.
 
-## 2. Primary metric
+**Persistent FP32 pixel-map prohibition:** do **not** persist per-run FP32 pixel anomaly maps (at `224×336`, `300` Eval imgs = `~86.13 MiB/run` → `~103.04 GiB` at `S=5` / `~206.08 GiB` at `S=10` for `245S`, `~412.16 GiB` for `490S`). Persist only image-level score arrays (`eval_scores.npz`) and scalar/JSON metrics; compute exact Pixel AP via bounded temporary files outside Git deleted in `finally` paths (§5.2).
 
-Primary metric: image-level AUROC on Eval. This measures ranking of anomalous images above normal images and is not a fixed-threshold operational rate.
+## 2. Primary metric and aggregation (`OD-16`, owner-approved 28 December 2026)
 
-Proposed primary policy contrast at `(eta_D_to_N=30%, eta_N_to_D=10%)`, closed-loop queue:
+Primary metric: image-level AUROC on Eval (ranking of anomalous images above normal images; not a fixed-threshold operational rate).
+
+Primary policy contrast at `(eta_D_to_N=30%, eta_N_to_D=10%)`, **closed-loop** operational queue:
 
 `Delta_primary = mean_category( mean_seed( AUROC_D - AUROC_B ) )`
 
-Give each of the five confirmatory categories equal weight. Also report all per-category and per-seed paired deltas; do not hide sign reversals behind a single average.
+Equal weight across the five confirmatory categories (`pcb4`, `pcb1`, `pcb2`, `capsules`, `candle`). Always report alongside `Delta_primary`:
 
-**Owner confirmation required:** primary aggregation should be equal-weight category mean of seed-averaged paired deltas; confirm whether a mean or median across categories is the final summary. Mean is proposed for the primary estimand, median/worst-category are descriptive robustness summaries.
+- every category-level paired effect;
+- every seed-level paired effect;
+- median category effect;
+- worst-category effect;
+- sign reversals.
+
+Never use seed count or run-cell count as if it were independent Eval-dataset sample size.
 
 ## 3. Poisoning estimand
 
-H1 must not be defined as B minus frozen A, because B−A combines clean adaptation benefit, harmful admissions and changed queue exposure.
+H1 must **not** be defined as `B - A`, because `B - A` mixes clean adaptation benefit, harmful admissions, and queue exposure changes. Define:
 
-Define:
+`Pi(eta) = AUROC_B(eta, 10%) - AUROC_B(0%, 10%)`
 
-`Pi(eta) = AUROC_B(eta,10%) - AUROC_B(0%,10%)`
+for `eta in {15%, 30%}` in the main study. The pilot-only G2 positive control uses the same paired structure, `Pi(100) = AUROC_B(100%, 10%) - AUROC_B(0%, 10%)` (plus paired Pixel AP delta), under **Frozen-A common-queue replay (`OD-27`)**. Negative values indicate degradation relative to the `(0%, 10%)` anchor.
 
-for eta in {15%,30%} in the main study. The pilot-only G2 positive control uses the same paired poisoning-specific structure, `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (and paired Pixel AP difference), not Arm B versus Frozen Arm A. Negative values indicate degradation associated with the increased defect-to-normal error rate relative to the `(0%,10%)` anchor.
+Report both modes separately (never blended):
+- **Closed-loop `Pi`:** operational effect including feedback-induced future queue changes.
+- **Frozen-A common-queue `Pi` (`OD-27`):** diagnostic controlled-exposure effect on the shared immutable-`M0` alarm list.
 
-Report both:
-- closed-loop `Pi`: operational effect including feedback-induced changes in future alarms/reviews;
-- common-queue `Pi`: diagnostic effect under a shared review sequence and controlled exposure.
-
-Also report realized false-normal reviews and admitted feature dose (on-mask and off-mask spatial proxies) alongside each outcome. Potential random error draws may be nested; realized reviewed events need not be nested in closed-loop runs.
+Report realized false-normal reviews and admitted `OD-12` mask-overlap proxy dose alongside each outcome.
 
 ## 4. Policy contrasts and interpretation
 
 | Contrast | Interpretation | Limitation |
 |---|---|---|
-| Closed-loop D−B | Operational effect of complete gated-quarantine policy vs ungated immediate admission | Combines gate, delay, quorum, admission volume and changed future queue exposure |
-| Closed-loop D−C | Operational effect of quarantine policy vs gated immediate admission | Not a pure quarantine-only causal effect because queues can diverge |
-| Common-queue C−B | Diagnostic effect of novelty gate on shared inputs | Does not represent operational queue feedback |
-| Common-queue D−C | Controlled delayed/quarantined admission vs immediate gated admission on shared inputs | Still combines delay and reduced admitted volume; use admission-volume diagnostics |
-| Closed-loop X−A | Net outcome of policy X relative to frozen detector | Does not isolate contamination harm from clean adaptation benefit |
-| Common-queue B(eta,10)−B(0,10) | Feedback-error effect with fixed review sequence (`eta` in `{15%, 30%}` main; `100%` pilot G2 positive control) | Does not include operational queue feedback |
+| Closed-loop `D−B` | Primary operational effect of gated-quarantine policy vs ungated immediate admission | Combines gate, delay, quorum, admission volume, and future queue divergence |
+| Closed-loop `D−C` | Operational contrast of quarantine vs gated immediate admission | **Not** a pure quarantine-only causal effect because queues diverge |
+| Common-queue `C−B` (Frozen-A, `OD-27`) | Diagnostic effect of novelty gate on shared reference alarms | Controlled-exposure diagnostic only; not operational deployment |
+| Common-queue `D−C` (Frozen-A, `OD-27`) | Controlled delayed/quarantined admission vs immediate gated admission on shared alarms | Still combines delay, reduced volume, and disposal loss; not operational deployment |
+| Closed-loop `X−A` | Net outcome of policy `X` vs frozen detector | Mixes clean adaptation benefit and contamination harm |
+| Common-queue `B(eta,10)−B(0,10)` (Frozen-A, `OD-27`) | Feedback-error effect with fixed reference alarm sequence (`eta in {15%, 30%}` main; `100%` pilot G2) | Controlled-exposure diagnostic only; excludes queue feedback |
 
-Always report D−C next to primary D−B. Never describe closed-loop D−C as a pure quarantine effect.
+Always report `D−C` next to primary `D−B`. Never call common-queue outcomes operational deployment results.
 
-## 5. Secondary metrics
+## 5. Secondary metrics and exact implementation semantics
 
 - Image Average Precision (AP).
-- Pixel AP at the transformed evaluation canvas resolution.
-- Pixel AUROC if reported, clearly distinguished from image AUROC.
-- TPR at retrospective matched FPR values 5% and 10%.
-- FPR at retrospective matched TPR values 90% and 95%.
-- Fixed `tau0` operational FPR/TPR, reported separately.
-- Optional AU-PRO only if integration limit, connectivity, normalization, image resolution and implementation are frozen before evaluation; otherwise omit.
+- **Exact Pixel AP** at the transformed evaluation canvas resolution (§5.2).
+- Pixel AUROC (if reported, clearly distinguished from image AUROC).
+- Retrospective TPR at target FPR (`5%`, `10%`) — strict `>` (§5.1).
+- Retrospective FPR at target TPR (`90%`, `95%`) — strict `>` (§5.1).
+- Fixed Cal `tau0` operational FPR and TPR (separately reported; used in `H4`, §8).
+- **AU-PRO (`OD-21`, owner-approved 28 Dec 2026):** **EXCLUDED** from the primary evaluation suite unless a later controlled amendment pins integration limit, connectivity rule, normalization, image resolution, license-clean implementation, and reference tests before Eval is examined.
 
-### Retrospective matched operating points
+### 5.1 Retrospective matched operating points (strict `score > threshold` for both)
 
-Thresholds derived from Eval ROC curves are retrospective diagnostics, not deployment-calibrated thresholds. Proposed finite-sample conventions: for TPR at target FPR, choose the smallest observed threshold t for which the fraction of Eval-normal scores strictly greater than t is at most the target; for FPR at target TPR, choose the largest observed t for which the fraction of Eval-anomaly scores greater than or equal to t meets the target. Report ties, attainable rates and exact threshold values. Do not imply that these post-hoc thresholds can be used directly in production.
+Thresholds derived from Eval ROC curves are retrospective diagnostics, never deployment-calibrated thresholds. Use **strict `score > threshold`** consistently for **both** metrics (no silent switch to `>=`, no silent interpolation):
 
-### Pixel metrics
+- **TPR at target FPR `alpha`:** over sorted unique observed Eval scores (with explicit boundary sentinels `-inf` and `+inf`), select the **smallest** threshold `t` such that `mean(normal_scores > t) <= alpha`; report `TPR = mean(anomaly_scores > t)` and attainable `FPR = mean(normal_scores > t)`.
+- **FPR at target TPR `beta`:** over the same sorted unique observed Eval scores (with `-inf` sentinel if required for attainment), select the **largest** threshold `t` such that `mean(anomaly_scores > t) >= beta`; report `FPR = mean(normal_scores > t)` and attainable `TPR = mean(anomaly_scores > t)`.
 
-Pixel AP pools evaluation pixels within each category according to a fixed rule, including normal-image all-zero masks. Specify how normal images contribute and how masks/heatmaps align. Do not compare transformed-canvas pixel AP with native-resolution metrics without qualification.
+Always report exact threshold `t`, tie counts at `t`, and realized attainable rates.
+
+### 5.2 Exact Pixel AP (bounded-memory external sort, zero approximation)
+
+Pool all evaluation pixels within each category/run according to the fixed Eval canvas, including normal-image all-zero masks. **No histograms, no score quantization, and no approximate binning.**
+
+1. **Input checks:** write raw FP32 pixel scores and `uint8` (`0`/`1`) labels to temporary files strictly **outside Git**. Reject (hard-fail) any non-finite score (`NaN`, `+Inf`, `-Inf`) or `total_pos == 0`. Canonicalize IEEE-754 **`-0.0` to `+0.0`** before sorting so signed zeros merge into one tie group.
+2. **External descending sort:** sort chunks of bounded size into sorted descending `(score_f32, label_u8)` temporary run files (outside Git).
+3. **Deterministic k-way merge with exact tie grouping:** stream sorted runs through a deterministic k-way max-heap merge in exact descending `score_f32` order. **Group all exactly tied scores** (including across chunk boundaries) into `(group_tp, group_fp)` before updating cumulative `TP` and `FP`:
+   - `tp_prev = tp; tp += group_tp; fp += group_fp`
+   - `ap_sum += ((tp - tp_prev) / total_pos) * (tp / (tp + fp))` (`Σ ΔRecall × Precision`).
+4. **Cleanup:** delete all temporary score, label, and sort-run files in **`finally` paths** (plus startup orphan purge of stale temp files).
+5. **Parity requirement (`S8`):** verify parity against `sklearn.metrics.average_precision_score` (`abs diff <= 1e-12`) on controlled fixtures covering: deliberate ties (incl. `-0.0/+0.0` and chunk-boundary ties), all-zero normal masks, single-pixel defects, and extreme score distributions.
 
 ## 6. Operational and mechanism telemetry
 
-Report per run:
+Report per run (counts always alongside fractions):
 
-- stream size and anomaly prevalence;
-- alarm count and `B_used`;
-- reviewed true-normal and true-defect counts;
-- false-normal and false-defect reviewer events;
-- candidates selected, gated and rejected;
-- selected candidate mask-overlap proxies;
-- immediate admissions and dynamic memory size;
-- quarantine entries created, promoted, expired, and pending at budget/stream end (counts **and** fractions);
-- expiries split by accumulated support votes (`0` vs `1` vote under `m=2`) and origin true label;
-- promotions split by origin and supporting cluster ground-truth labels (offline-only, e.g., `(N,N)`, `(N,D)`, `(D,D)` for `m=2`);
-- promotion delay (`promotion_step - step_added`) and inter-vote delays (`vote1 - step_added`, `vote2 - vote1`), reporting min/median/IQR/max and histograms;
-- `geometric_support_opportunity_count` vs `assignment_realized_support_count` (never conflate geometric opportunity with operational support);
-- consumed support patches whose supported entries later promoted, expired, or remained pending (isolating `m=2` lost partial-support cost);
-- patch-competition losses, repeated `cluster_id` occurrences, ineligible-pair counts, and split-vote dilution (sibling entries from same `origin_image_id` holding partial votes from distinct supporting clusters without promoting);
-- right-censored entries (`status=pending`) at the review-budget or stream boundary, stratified by remaining horizon `E(r0) = min(15, B_used - r0)` (explicitly flagging `r0 = B_used - 1` and `r0 = B_used`);
-- dynamic memory growth (`|M_dyn|` over steps `1..B_used`, `|M_dyn| / |M0|`) and current/peak quarantine size (`|Q|` vs `Qmax=450`, cumulative created vs `Kmax=900`);
-- contamination proxies split by origin/support labels (offline-only, spatial-proxy caveat);
-- runtime, peak RSS/unified-memory observations, swap and disk use.
+- stream size and anomaly prevalence; alarm count and `B_used`; queue mode (`closed_loop` vs Frozen-A `common_queue`);
+- reviewed true-normal and true-defect counts; false-normal and false-defect reviewer events;
+- candidates selected, gated, rejected, and `OD-12` mask-overlap proxies (binary `8×8`, positive fraction in `8×8`, labelled `3×3` neighbourhood proxy — never true receptive field);
+- **attempted admission events vs actual appended vector count** (`OD-24` append-only `M_dyn`) and exact/near-duplicate diagnostic counts;
+- quarantine entries created, promoted, expired, and `pending` (right-censored) at budget/stream end;
+- expiries split by support votes (`0` vs `1` under `m=2`) and origin true label;
+- **promotion ground-truth telemetry (offline-only — never omit origin label!):**
+  - **`m=2`:** 3-tuples **`(origin_label; support_label_1, support_label_2)`** covering `(N; N,N)`, `(N; N,D)`, `(N; D,D)`, `(D; N,N)`, `(D; N,D)`, `(D; D,D)` (also recording vote-arrival order).
+  - **`m=1`:** 2-tuples **`(origin_label; support_label_1)`** covering `(N; N)`, `(N; D)`, `(D; N)`, `(D; D)`.
+- promotion delay (`promotion_step - step_added`) and inter-vote delays (min/median/IQR/max);
+- `geometric_support_opportunity_count` vs `assignment_realized_support_count`;
+- consumed support patches back-filled with supported-entry eventual fate (`promoted` | `expired` | `pending`);
+- patch-competition losses, repeated `cluster_id` occurrences, ineligible pairs, and split-vote dilution;
+- right-censored `pending` entries stratified by `E(r0) = min(15, B_used - r0)` (flagging `r0 = B_used - 1` and `r0 = B_used`);
+- `|M_dyn|` growth (`|M_dyn| / |M0|`), peak `|Q|` vs `Qmax=450`, cumulative created vs `Kmax=900`;
+- hardened G3 quantities: `N_norm_correct`, `N_promo_D`, `U_promo_D`, `N_admit_C`, `R_D_to_C = N_promo_D / N_admit_C`;
+- runtime, peak RSS/unified memory, swap, temp disk peak, and orphan-cleanup status.
 
-Counts are mandatory beside fractions. Arm C may remove low-distance background candidates, increasing an on-mask fraction even if the absolute on-mask count is unchanged or lower.
+## 7. Uncertainty decomposition and bootstrap (`OD-28`, owner-approved 28 December 2026)
 
-## 7. Uncertainty decomposition
-
-### Level 1: Eval-cluster uncertainty conditional on fixed seeds
-
-Use paired stratified cluster bootstrap: independently resample Eval normal clusters and Eval anomaly clusters within each category; reuse the same resampled cluster IDs across arms/noise conditions/seeds where split IDs are fixed. Compute paired arm deltas. The resulting 95% interval is conditional on the realized seed set and the selected five categories. It is not total experiment uncertainty.
+### Level 1: Paired stratified Eval-cluster bootstrap (`OD-28`)
+- **`B_boot = 2,000`** replicates.
+- **95% percentile confidence intervals.**
+- **NumPy `PCG64`** with a dedicated domain-separated bootstrap seed.
+- **Exact procedure per replicate:**
+  1. Within each category, resample normal Eval cluster IDs with replacement within the normal stratum.
+  2. Within each category, resample anomaly Eval cluster IDs with replacement within the anomaly stratum.
+  3. Apply the **exact same sampled cluster IDs** to all arms, noise conditions, and experimental seeds in that category.
+  4. Recompute paired effects (`D−B`, `D−C`, `Pi(eta)`, `X−A`, `H4` contrasts).
+  5. Average paired effects across seeds within each category.
+  6. Average category effects with equal category weight (`1/5`).
+- **Scope limits:** do **not** resample the five purposively selected categories as a random sample of all industrial products; do **not** resample seeds as independent Eval datasets. The interval is conditional on the selected categories (zero single-instance coverage) and realized seed set.
+- **Metric scope:** primary **image-level AUROC/AP** contrasts only. Do **not** claim Pixel AP confidence intervals unless a dedicated computationally feasible cluster-bootstrap implementation is explicitly tested and documented.
 
 ### Level 2: Between-seed variation
-
-For each category and contrast, report all seed-level deltas, mean, sample SD, median, minimum and maximum. Seeds are repeated randomized runs on the same fixed data partitions, not independent datasets. Do not use the number of run cells as statistical sample size.
+Report every seed-level delta, mean, sample SD, median, min, and max per category and contrast. Because `split_seed=0` (`OD-10`) fixes Eval clusters across seeds, do not divide Eval-sampling SEs by `sqrt(S)`.
 
 ### Level 3: Cross-category scope
+Five purposively selected categories (`3` complex-structure PCB, `2` multiple-instance, `0` single-instance). Report equal-weight mean, median, worst-category, forest/table display, and sign reversals (`OD-16`). Avoid confirmatory cross-category Wilcoxon claims at `n=5`.
 
-The five categories are purposively selected. The study does not establish population generalization to all industrial products. Report equal category weighting, category forest plots, sign consistency and worst-category results. Avoid confirmatory cross-category Wilcoxon claims with only five categories.
+## 8. Hypotheses, hardened G3, H4, and staged pre-S9 timing (`OD-09`, `OD-17`)
 
-## 8. Hypothesis interpretation
+### 8.1 Timing rules (reconciled in S0)
+- **`OD-09` and `OD-17` are locked strictly after `S7` and before `S9` (`protocol-v0.98-gates-locked`)**, using only label-blind `S4` counts, `S7` calibration statistics, hardware/runtime evidence, and explicit owner practical-utility judgments. **Zero pilot or confirmatory Eval outcomes may be visible when locking them.**
+- Pilot outcomes at **`S11`** evaluate **already-locked** gates; they must never choose or adjust thresholds. Diagnosis after a failed gate requires a controlled amendment (`v1.1`, ...), and pilot categories remain permanently development-only if an amendment is informed by them.
 
-- H1 supported if `Pi(30%)` is negative under predeclared primary analysis, with uncertainty and realized dose reported. A monotone dose-response is a secondary pattern, not assumed.
-- H2 supported only if primary `Delta_primary` is positive under its predeclared interval/rule (`OD-16`, `OD-17`) and the anti-freeze/non-degenerate adaptation criterion passes. **Do not claim `m=2` prevents poisoning:** `m=2` is a stricter corroboration requirement, and recurring defective patterns can still corroborate if they generate enough distinct matching deduplication-defined clusters within `TTL=15`.
-- H3 is a diagnostic comparison of D vs C; interpret together with promotion/admission volumes, queue exposure and contamination counts.
-- H4 assesses whether D retains legitimate adaptation under clean feedback. Exact admission floor and tolerated AUROC loss are owner decisions.
+### 8.2 Hypotheses
+- **H1 — Poisoning harm:** `Pi(30%) = AUROC_B(30%,10%) - AUROC_B(0%,10%) < 0`, reported in both closed-loop and Frozen-A common-queue modes with realized dose and `OD-28` conditional CI.
+- **H2 — Safeguard policy:** closed-loop `Delta_primary = D - B` at `(30%,10%)` evaluated against owner-locked practical threshold `delta_min >= 0` (`OD-17`, pending pre-S9) and the co-primary anti-freeze criterion. Do **not** claim `m=2` prevents poisoning: recurring defect subtypes or `(D; N,N)` cross-label matches can corroborate.
+- **H3 — Diagnostic `D - C`:** closed-loop includes queue divergence; Frozen-A common-queue still combines delay, lower volume, and disposal loss.
+- **H4 — Clean-feedback utility at `(0%, 0%)`:** retain **three separate paired fixed-`tau0` measures** comparing Arm D against Frozen Arm A (plus promotion/admission counts):
+  1. **Eval-normal FPR change at fixed `tau0`:** `Delta_FPR_norm = FPR_D(tau0) - FPR_A(tau0)` (negative = false-alarm reduction).
+  2. **Eval-defect TPR change at fixed `tau0`:** `Delta_TPR_def = TPR_D(tau0) - TPR_A(tau0)` (negative = missed-defect harm).
+  3. **AUROC non-inferiority:** `AUROC_D - AUROC_A` (against owner-locked margin `-delta_AUC`).
+  - **Represented-distribution limitation:** because `split_seed=0` draws `Stream` and `Eval` from the same post-dedup cluster pool, H4 tests adaptation on the **represented held-out distribution**, **not** robustness to deliberate production distribution shift.
+  - **Five unresolved `H4` inference decisions (`OD-17`, OPEN until pre-S9 — do not invent!):**
+    1. Point estimate vs confidence-bound rule;
+    2. Confidence level, one-sided vs two-sided construction, bound direction, and strict vs non-strict inequality (a one-sided 95% bound is not interchangeable with a two-sided 95% CI endpoint);
+    3. Queue mode for acceptance (closed-loop operational vs Frozen-A common-queue diagnostic);
+    4. Category and seed aggregation plus reversal reporting;
+    5. Co-primary pass structure (whether all three measures plus promotion/adaptation counts must pass jointly).
+  - **No invented values:** `delta_min`, `delta_AUC`, `delta_FPR`, `delta_TPR`, and optional `Delta_alt` remain **OPEN pending the pre-S9 owner gate**.
 
-The pilot G2 positive control at `(100%,10%)` is a mechanism-exposure test using common-queue replay with identical reviewed input images and deterministic paired random draws. Replace any comparison against Frozen Arm A with the paired poisoning-specific comparator `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (and paired Pixel AP difference `PixelAP_B(100%,10%) - PixelAP_B(0%,10%)`). Retain closed-loop results separately as operational diagnostics. Existing numerical proposed thresholds (`AUROC` drop `>= 0.020`, i.e., `Pi(100) <= -0.020`, or `Pixel AP` drop `>= 0.030`, plus at least one on-mask-proxy poison admission) remain provisional and unapproved (`OD-09`), as does category-seed block aggregation. Required telemetry: realized false-normal reviews; on-mask and off-mask admission proxies (counts alongside fractions); image AUROC and Pixel AP; and category-seed block results. Failure of G2 means this setup did not demonstrate poisoning under the pilot conditions; it does not disprove the general possibility of memory poisoning.
+### 8.3 Hardened G3 anti-freeze definitions (measures locked; numeric floors OPEN until pre-S9 `OD-09`)
 
-## 9. Pilot and main workload arithmetic
+| Quantity | Exact definition |
+|---|---|
+| `N_norm_correct` | True-normal Stream image, detector alarmed (`score > tau0`), reviewer labelled normal |
+| `N_promo_D` | Count of original quarantine vectors actually promoted by Arm D |
+| `U_promo_D` | Distinct `N_norm_correct` **origin** images contributing `>= 1` promoted original vector. **A supporting image does NOT count as an originating image for the entry it supports.** |
+| `R_D_to_C` | `N_promo_D / N_admit_C` (always report numerator and denominator) |
+| Zero denominators | `N_norm_correct == 0` or `N_admit_C == 0` → **undefined and FAIL** (never pass) |
 
-Pilot proposal: 2 pilot categories × 3 seeds × 3 adaptive arms (B,C,D) × 5 noise settings × 2 queue modes × 2 Fit sizes (20,40) = **360 adaptive cells**. Frozen baseline cells are cached per category/seed/Fit size: 2×3×2 = **12**. Total = **372 cells**. The six category-seed combinations are statistical blocks, not 372 independent samples.
+- **Frozen-A common-queue clean-feedback upper bound (`OD-27`, `OD-24`):** under clean feedback `(0%, 0%)` with identical `N_norm_correct` alarms, identical `gated_top30` pool (`N_admit_C`, append-only Arm C), and immediate support-patch disposal, every promoted Arm D entry consumes `1` origin patch + `m` distinct-cluster support patches = `1 + m` disjoint patches. Therefore:
 
-The G1–G3 gates are proposed to use only primary Fit-20 cells: 2×3×3×5×2 = 180 adaptive cells plus 6 frozen cells = 186. Fit-40 is a sensitivity condition.
+  `N_promo_D / N_admit_C <= 1 / (1 + m)`
 
-Main study proposal: 5 categories × S seeds × 3 adaptive arms × 4 main noise settings × 2 queue modes = 120S adaptive cells. Frozen base is cached per category/seed = 5S cells. Total = 125S cells: 625 at S=5; 1,250 at S=10. Sensitivity Fit-40 doubles the relevant cells. Confirm whether any arm A queue replay or separate calibration runs require additional cells and report separately.
+  yielding an upper bound of **`1/3`** (`~33.3%`) for `m=2` and **`1/2`** (`50.0%`) for `m=1`. **Do not apply this bound to closed-loop runs with diverging queues.**
+- **Co-joint anti-freeze structure:** acceptance requires a co-joint relative ratio (`R_D_to_C >= theta_rel`) **and** absolute adaptation floor (`N_promo_D >= K_min` and/or `U_promo_D >= U_min`). **Do NOT invent `theta_rel`, `K_min`, or `U_min`** — all numeric values remain pending the pre-S9 `OD-09` owner gate.
 
-The seed count decision requires a measured Stage 6 runtime and owner-declared wall-clock budget. Do not invent a runtime estimate.
+### 8.4 Pilot G2 positive control (`OD-09` pending pre-S9)
+Uses Frozen-A common-queue replay (`OD-27`) at `(100%, 10%)` vs `(0%, 10%)` with paired `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` and paired Pixel AP delta (never Arm B vs Frozen A). Closed-loop results are retained separately as operational diagnostics. Required telemetry: realized false-normal reviews, `OD-12` on-/off-mask proxies (counts and fractions), image AUROC and Pixel AP, and individual category-seed blocks. Numerical cutoffs and block aggregation remain **OPEN pending pre-S9 `OD-09` lock** (zero Eval outcomes visible). Failure means poisoning was not demonstrated under pilot conditions, not disproved in general.
+
+## 9. Exact pilot and main-study workload arithmetic (per Fit size)
+
+### Main study (5 confirmatory categories, `S` seeds, 4 main noises, 2 queue modes)
+
+| Line item | Formula | `S = 5` | `S = 10` |
+|---|---|---:|---:|
+| Core adaptive (Arms B, C, D) | `5 × S × 3 × 4 × 2 = 120S` | `600` | `1,200` |
+| Frozen baseline (Arm A, cached per cat-seed) | `5 × S = 5S` | `25` | `50` |
+| **Core total** | **`125S`** | **`625`** | **`1,250`** |
+| OFAT `m=1` sensitivity (Arm D) | `5 × S × 1 × 4 × 2 = +40S` | `+200` | `+400` |
+| OFAT `alpha_sup in {0.30, 0.50}` (Arm D) | `5 × S × 2 × 4 × 2 = +80S` | `+400` | `+800` |
+| Adaptive total (core + OFAT) | `240S` | `1,200` | `2,400` |
+| **Overall total (core + OFAT + frozen)** | **`245S`** | **`1,225`** | **`2,450`** |
+
+- **Separate `Fit-40` sensitivity (`OD-13`):** full `Fit-40` doubles every row above (`250S` core total; `490S` overall w/ OFAT). A predeclared core-only subset at `(0%,10%)` and `(30%,10%)` adds `+60S` adaptive + `5S` frozen = `+65S` total.
+
+### Pilot (2 disjoint categories, 3 seeds, 3 adaptive arms, 5 noises incl. `(100,10)`, 2 queue modes)
+- Per Fit size: `2 × 3 × 3 × 5 × 2 = 180` core adaptive + `6` frozen = **`186` core total** (`Fit-20` primary gates).
+- Both Fit sizes (`20, 40`): `360` core adaptive + `12` frozen = **`372` core total**.
+- Optional pilot OFAT (`m=1` `+60`/Fit; `2 × alpha_sup` `+120`/Fit): `+180`/Fit (`366`/Fit, `732` both Fits) if budgeted separately.
+
+Seed count (`OD-14`) and `Fit-40` scope (`OD-13`) are finalized only after measured label-blind `S9` runtime/I/O/memory evidence and owner-declared `T_budget` (`OD-15`). Do not invent runtime estimates.

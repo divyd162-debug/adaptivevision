@@ -1,32 +1,33 @@
 # Claude S1–S12 to Gemini M0.4.1 C1–C12 Crosswalk
 
-**Status:** Reconstructed against the Claude audit pasted in the conversation and Gemini M0.4.1. This is not a one-to-one mapping by row number. Several Gemini ledger entries combine multiple Claude findings.
+**Status:** Reconstructed crosswalk synchronized through S0 (`protocol-v0.9-pre-data` candidate, 28 December 2026). Not a one-to-one mapping by row number; several Gemini ledger entries combine multiple Claude findings.
 
-| Claude finding | Subject | Gemini ledger coverage | Independent status after M0.4.1 |
+| Claude finding | Subject | Gemini ledger coverage | Status after S0 (28 Dec 2026) |
 |---|---|---|---|
-| S1 | Exact quantile/order-statistic and ties | C8 | Mostly resolved: `method="higher"`, ranks and strict inequalities defined. Still pin NumPy version and test ties. |
-| S2 | tau0/tau_patch and candidate selection logic | C8 plus Replacement 1.2 | Resolved with condition: immutable M0, append-only memory and max-patch score. Does not prove candidate overlaps defect. |
-| S3 | Epsilon estimator, dependence and fallback | C1/C11 | Partially resolved: improved cluster-vote estimator, but small Cal-emitting pool, alpha owner choice and fallback primary selection remain. |
-| S4 | Quarantine starvation diagnostics | C11/C12 | Partially resolved: TTL/support telemetry proposed; quorum still owner choice and promotion starvation is plausible. |
-| S5 | Tier A/capsules allocation and cross-label duplicates | C2 | Partially resolved: split hash and cross-label rule improved, but anomaly cap has 50/51 discontinuity and must be replaced. |
-| S6 | Patch-to-mask mapping | C7 | Partially resolved: nominal 8x8 cell proxy defined. Ensure it is not represented as receptive field; consider neighbourhood proxy. |
-| S7 | Pilot acceptance criteria | C12 | Partially resolved: G1–G3 numeric proposals exist, but G2 comparator had to be corrected from Arm B vs Frozen A to paired `Pi(100)` in common-queue replay (see item 7 below); aggregation, denominators, thresholds, and zero cases remain owner decisions (`OD-09`). |
-| S8 | Preprocessing completeness | C9 | Partially resolved: EXIF/RGB/resize/norm described, but target geometry, modes/alpha, mask rule need one binding specification. |
-| S9 | Cross-label duplicate handling | C2 | Resolved in principle: mixed-label clusters excluded; implementation must verify manual adjudication. |
-| S10 | RNG and cache-key completeness | C10 | Partially resolved: domain-separated seeds and cache fields proposed; canonical serialization, full algorithm hashes and RNG scope still need exact tests. |
-| S11 | Disk thresholds and numerical precision/search parity | C10/C12 | Partially resolved: disk tiers and numeric tolerances proposed; thresholds remain estimates until local measurements. |
-| S12 | Abbas overlap, research framing and contribution boundary | C5/C6 | Mostly resolved: no novelty claim for HITL PatchCore/cold-start/gating; targeted literature search still needed. |
+| S1 | Exact quantile/order-statistic and ties | C8 | **Resolved at spec level:** `np.quantile(..., method="higher")`, ranks, strict `>` alarms/gate, inclusive `<=` match, strict `>` for both retrospective ROC operating points. Pin NumPy & test ties in `S1`/`S8`. |
+| S2 | `tau0`/`tau_patch` and candidate selection logic | C8 + Replacement 1.2 | **Resolved:** immutable `M0`, append-only `M_dyn` (`OD-24`), rank-then-gate (`top30` → `gated_top30`), `min(d2_M0, d2_Mdyn)` guard. Does not guarantee defect overlap. |
+| S3 | Epsilon estimator, dependence, and invalidity | C1/C11 | **Resolved at spec level (`OD-01`, `OD-02`, `OD-03` closed):** per-candidate cross-cluster estimator (`alpha_sup=0.20` primary; `0.30`/`0.50` sensitivity), normal-only Cal caveat preserved, and **fail-closed `OD-03`** (`M_cal < 5`, non-finite/`<=0` `tau_patch` or raw/final `epsilon_corr`, no fallback multiplier). |
+| S4 | Quarantine quorum, TTL, and starvation diagnostics | C11/C12 | **Resolved at spec level (`OD-04`, `OD-05`, `OD-25` closed):** `m=2` primary (`m=1` sensitivity), `TTL=15`, immediate disposal, `E(r0)`, geometric vs assignment-realized support, 3-tuple `(origin; s1, s2)` promos, `OD-25` cross-run `entry_id`. Empirical starvation assessed at `S11`. |
+| S5 | Tier A/Capsules allocation & cross-label duplicates | C2 | **Resolved (`OD-06`, `OD-07`, `OD-10`, `OD-18`, `OD-26`):** continuous `anomaly_cap = max(0, A_eff - 50)`, Capsules `N_eff >= 140` guard added in S0, `deduplication-defined source clusters` terminology standardized, Option P-1 pilot formula procedure-locked (`OD-08`). Awaits `S3` counts in `S4`. |
+| S6 | Patch-to-mask mapping | C7 | **Resolved (`OD-12` closed):** binary `8×8`, positive fraction in `8×8`, and labelled `3×3` neighbourhood sensitivity proxy; explicit caveat that none is true CNN receptive field or exact causal attribution. |
+| S7 | Pilot acceptance criteria & pre-S9 timing | C12 | **Structure resolved; numerics open (`OD-09`):** G2 uses paired `Pi(100)` + Pixel AP delta under Frozen-A common-queue (`OD-27`); G3 hardened (`N_norm_correct`, `N_promo_D`, `U_promo_D`, `R_D_to_C`, zero-denom FAIL, `<= 1/(1+m)` common-queue bound, co-joint floor). Numeric `theta_rel`, `K_min`, `U_min`, G1/G2 cutoffs, and block aggregation lock strictly **post-`S7`, pre-`S9`** (`v0.98-gates-locked`). |
+| S8 | Preprocessing completeness | C9 | **Procedure-locked (`OD-11`, `OD-19`):** any-positive area pooling recommended primary with nearest comparison; single dataset/category-wide rule; fail-closed mode/alpha policy. Finalized at `S4` after `S3` archive inspection. |
+| S9 | Cross-label duplicate handling | C2 | **Resolved (`OD-18`, `OD-26`):** mixed-label verified clusters excluded from all partitions; independent `Process B-dup` + `must-link`/`cannot-link` + smallest-distance-first complete-linkage + conflict escalation. Checkpoint/bands calibrated in `S3`. |
+| S10 | RNG, `entry_id`, and cache-key completeness | C10 | **Resolved at spec level (`OD-25`, `OD-28`):** canonical UTF-8 JSON SHA-256 seed derivation, `PCG64`, legacy NumPy + Torch RNG coreset note, cross-run `entry_id` without `run_id` (composite key `(run_id, entry_id)`), full cache-key fields. Verified by `S1`/`S7`/`S8` tests. |
+| S11 | Disk thresholds, pixel-map ban & parity denom | C10/C12 | **Resolved at spec level:** persistent FP32 pixel maps prohibited; exact bounded-memory external-sort Pixel AP specified; parity denominator pinned to `max(||ref||_2, 1e-12)` with per-patch vs Frobenius distinction and zero discrete flips. Actual Mac M2 benchmarks deferred to `S1`/`S6`/`S9`. |
+| S12 | Abbas overlap, literature matrix & novelty boundary | C5/C6 | **Updated in S0:** versioned records for Abbas (`2608.17775v1`), CLEANCON (`2608.23295v1`), BoundarySupport (`2608.23299v2`), InReaCh, Online-InReaCh, MeDS (`PMLR 306:106818–106844`), SoftPatch/+, Artola et al. (`10.1137/24M168492X`), diffusion GLAD, DMAD, FOADS (`2403.18201v2`), LeMO, FUN-AD (`WACV 2025`), plus S0 search candidates; honest verification-status discipline and narrow novelty statement applied. |
 
-## Additional Claude blockers not reducible to one ledger row
+## Additional Claude blockers tracked through S0
 
-1. **Pilot contamination:** Claude required pilot categories to be outside the five confirmatory categories. M0.4.1 lists separate candidate pilot categories but must explicitly lock two before pilot outcomes and keep confirmatory Eval untouched.
-2. **Poisoning estimand:** H1 must compare Arm B under eta_D_to_N noise with the `(0%,10%)` anchor, not B versus Frozen A. Evaluation document specifies `Pi(eta)` for H1 and `Pi(100)` for pilot G2, but final aggregation/decision interval and thresholds require owner confirmation.
-3. **Identifiability:** closed-loop D−C is not pure quarantine effect; common-queue contrasts are diagnostics. This rule must appear in every analysis/report.
-4. **Cold-start label:** call it small-bank/cold-start operational setting unless coverage limitation is independently demonstrated. Remove mandatory 200-image reference bank.
-5. **Workload arithmetic:** two Fit sizes produce 360 adaptive pilot cells +12 frozen bases =372; primary Fit-20 gates use 180 adaptive +6 bases =186.
-6. **Local hardware:** no target-Mac measurements exist. Keep MPS, memory, runtime and package claims as unvalidated until measured.
-7. **Pilot G2 positive-control comparator (independent ChatGPT audit finding):** `docs/validation/02_TESTING_AND_PARITY.md` previously compared Arm B at `(100%,10%)` against Frozen Arm A, confounding poisoning with overall adaptation. Corrected across `02_TESTING_AND_PARITY.md`, `01_RESEARCH_PROTOCOL_DRAFT.md`, `01_EVALUATION_AND_STATISTICS.md`, and `OD-09` in `01_DECISION_REGISTER.md` to use the paired poisoning-specific contrast `Pi(100) = AUROC_B(100%,10%) - AUROC_B(0%,10%)` (and paired Pixel AP difference) under common-queue replay with identical reviewed input images and deterministic paired random draws. Closed-loop results remain operational diagnostics; existing numerical thresholds remain provisional/unapproved (`OD-09`); telemetry must cover realized false-normal reviews, on-mask and off-mask admission proxies, image AUROC and Pixel AP, and category-seed block results; G2 failure means poisoning was not demonstrated under pilot conditions, not that memory poisoning is disproved in general.
+1. **Pilot contamination:** pilot categories strictly disjoint from the five confirmatory categories; selected at `S4` via counts-only Option P-1 (`OD-08`).
+2. **Poisoning estimand:** H1 uses `Pi(eta) = AUROC_B(eta,10%) - AUROC_B(0%,10%)`; pilot G2 uses paired `Pi(100)` + Pixel AP delta under Frozen-A common-queue (`OD-27`).
+3. **Identifiability:** closed-loop `D−C` is not a pure quarantine effect; Frozen-A common-queue contrasts are diagnostic only and never blended with closed-loop results.
+4. **Cold-start label:** operational small-bank/cold-start setting only (no unproven coverage claim).
+5. **Workload arithmetic:** `125S` core / `245S` overall w/ OFAT per Fit size (`Fit-40` separate); pilot `372` core (`186`/Fit; optional OFAT `+180`/Fit).
+6. **Local hardware:** zero target-Mac measurements exist prior to `S1`/`S6`/`S9`.
+7. **Pre-S9 `OD-09`/`OD-17` gate & `H4`:** resolved timing mismatch across `01_DECISION_REGISTER.md` and `01_EVALUATION_AND_STATISTICS.md`; `OD-09` and `OD-17` lock strictly post-`S7` and pre-`S9` (`v0.98`), with zero Eval visible; H4 retains 3 paired fixed-`tau0` measures + represented-distribution caveat + 5 open inference choices.
+8. **Confirmatory single-instance coverage gap:** `{pcb4, pcb1, pcb2, capsules, candle}` has zero single-instance coverage; claims scoped explicitly.
 
-## Freeze use
+## Audit note
 
-Before freeze, verify each row against the original Claude audit and the complete source M0.4/M0.4.1 texts. If a source passage is more specific than this summary, update the governing document.
+Before confirmatory freeze (`v1.0-confirmatory-frozen`), verify any archived original M0.4/M0.4.1 citations if exact historical quotations are used in the final report (`S14`).

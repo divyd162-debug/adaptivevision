@@ -1,85 +1,57 @@
-# Implementation Roadmap (Gated; Not Yet Authorized)
+# Implementation Roadmap (`S0`–`S14` Acyclic Dependency Plan)
 
-**Status:** Proposed milestone plan for Antigravity. This is not implementation authorization.
+**Status:** Active staged roadmap (`protocol-v0.9-pre-data` candidate, 28 December 2026). Replaces legacy `M0`–`M11` and stray `"Stage 5"`/`"Stage 6"` numbering.
+**Standing authorization (28 December 2026):** S0 and all future planned software implementation phases are authorized without recurring per-phase authorization requests. Each phase still has its own prerequisites, acceptance criteria, and stop conditions. **Separately gated:** dataset downloads, model-weight downloads, actual pilot/confirmatory experiment execution, public release, repository visibility changes, global/system-level modifications, and destructive deletion. **S0 stops before S1.**
 
-## M0 — Research protocol and documentation freeze
+## Dependency graph (acyclic — zero `S3`–`S6` cycle)
 
-**Goal:** reconcile M0.4 and M0.4.1, resolve owner decisions, freeze the protocol and approve software architecture.
+```mermaid
+flowchart LR
+    S0["S0: Lit, Specs & Pre-Data Closure (v0.9)"] --> S1["S1: Env Foundation & Mac Baseline"]
+    S0 --> S2["S2: Dataset Rights & Acq Plan"]
+    S1 --> S3["S3: Inventory & Independent B-dup Audit"]
+    S2 --> S3
+    S3 --> S4["S4: Splits, OD-08/11/19/26 & Manifests (v0.95)"]
+    S1 --> S5["S5: Upstream Pin & Golden Fixture"]
+    S4 --> S6["S6: Full PatchCore Extraction & Parity"]
+    S5 --> S6
+    S6 --> S7["S7: M0 Coreset, Cal & d2_M0 Cache"]
+    S7 --> PG["Pre-S9 Owner Gate: OD-09 & OD-17 (v0.98)"]
+    S1 --> S8["S8: Synthetic Algo & Metric Verification"]
+    PG --> S9["S9: Label-Blind Synthetic Runtime/I-O/Pixel AP Bench"]
+    S8 --> S9
+    S9 --> S10["S10: E2E Dry Run & Eval Firewall (v1.0-pilot)"]
+    S10 --> S11["S11: Disjoint Pilot & Gate Eval"]
+    S11 --> S12["S12: Confirmatory Execution (v1.0-confirm)"]
+    S12 --> S13["S13: Stats, Replay & Audit"]
+    S13 --> S14["S14: Report & Portfolio Packaging"]
+```
 
-Deliverables: signed decision register; final research protocol; literature positioning; dataset allocation rules; algorithm contracts; evaluation/statistics rules; hardware validation plan; implementation acceptance checklist.
+**Crucial dependency rule:** `S3` uses the **independent `Process B-dup`** global-descriptor pass (`OD-26`), **never** full PatchCore feature extraction. `S6` depends on **both** `S4` (signed manifests) and `S5` (pinned upstream PatchCore commit & golden fixture). There is no `S3`–`S6` cycle. `S8` (pure synthetic quarantine/state-machine verification) may run in parallel with data-dependent work once its algorithm spec is closed.
 
-Exit gate: explicit owner approval and frozen commit/tag. No code implementation before this gate.
+## Stage definitions
 
-## M1 — Repository and environment foundation
+| Stage (legacy mapping) | Scope & deliverables | Dependencies | Key gates / stop conditions | Protocol tag |
+|---|---|---|---|---|
+| **S0** *(M0)* | Literature verification (honest status notes), pre-data protocol & spec closure (`OD-01`–`OD-07`, `OD-10`, `OD-12`, `OD-16`, `OD-18`, `OD-21`, `OD-23`–`OD-25`, `OD-27`, `OD-28`; procedures for `OD-08`, `OD-11`, `OD-19`, `OD-26`), 19-gap reconciliation, `SHA256SUMS.txt`. **Docs only.** | Baseline `60daf9f` | Stop before `S1`. Tag withheld until independent S0 audit passes. | `protocol-v0.9-pre-data` (after audit) |
+| **S1** *(M1)* | Project-local Python environment (no FAISS in main venv), pinned dependency lockfile, local Mac M2 baseline (`macOS`, arch, `df -h`, RAM/swap), conservative **`.gitignore` hardening** (`.bin`, `.h5`, `.hdf5`, `.pkl`, `.joblib`, `/logs/`), `config/` & `provenance/` skeletons, atomic cache helper, sync legacy `"Stage 6"` in `01_HARDWARE_AND_ENVIRONMENT.md`. | `S0` | Stop if `<25 GB` free disk, dependency conflict, or unapproved global/system changes. | — |
+| **S2** *(M2a)* | Dataset rights, official AWS/Spot-Diff links, archive layout, CC BY 4.0 verification, external `DATA_ROOT` storage plan, `OD-20` optional MVTec decision. **No dataset download until download gate approved.** | `S0`, `S1` | Separate **dataset download gate** required before downloading VisA/MVTec. | — |
+| **S3** *(M2b; legacy "Stage 5")* | Download-gated VisA acquisition, Process A raw inventory/SHA-256/RGB-SHA-256/pHash/dHash/modes/EXIF/alpha/masks/multi-label CSV, **independent `Process B-dup`** descriptor pass (exact checkpoint/hash pinned pre-S3; not PatchCore), label-blind similarity-band calibration, aligned residual/manual **`must-link`/`cannot-link`** review, conflict escalation, deterministic smallest-distance-first complete-linkage (`OD-18`/`OD-26`). | `S1`, `S2` | Separate **model-weight download gate** if B-dup weights fetched. Stop on unreviewed mixed-label cluster, `must-link`/`cannot-link` collision, or unexpected image modes. | — |
+| **S4** *(M2c)* | Discard `Process B-dup` descriptors; finalize **`OD-08`** (Option P-1 counts-only pilot selection), **`OD-11`** (mask resize), **`OD-19`** (preprocessing exceptions), and **`OD-26`** records from `S3` evidence only (zero detector scores); apply `OD-06` (+ Capsules `N_eff >= 140`), `OD-07`, `OD-10` (`split_seed=0`); emit signed `cluster_manifest.json` & `split_manifest.json`. | `S3` | Zero cross-partition clusters; `Fit-20 ⊂ Fit-40`; `pilot ∩ confirm == ∅`; exact count sums. | `protocol-v0.95-split-locked` |
+| **S5** *(M3a)* | Pin exact 40-char upstream `patchcore-inspection` commit & SHA-256s (`patchcore.py`, `common.py`, `sampler.py`, `backbones.py`); verify `unfold`, `layer3→2`, `MeanMapper`/`Aggregator`, per-`(H, W)` `RescaleSegmentor`, RNG behaviour; generate multi-canvas golden fixture (`>=2` distinct `(H, W)` canvases) in isolated FAISS venv or free Linux CPU runner. | `S1` | No FAISS in main venv. Separate **weight download gate** if backbone weights downloaded. | — |
+| **S6** *(M3b)* | Full PatchCore `layer2+layer3` `1024-D` FP32 extraction strictly for `S4`-locked manifests; CPU parity vs `S5` golden fixture (multi-canvas segmentor parity); MPS vs CPU parity (`max(\|\|ref\|\|_2, 1e-12)` + 0 discrete flips); lock one backend for whole study; measure real bytes/img & thermals. | `S4`, `S5` | Stop on parity diff, shape mismatch, corrupt shard, or `<25 GB` free disk. | — |
+| **S7** *(M4)* | CPU 10% `ApproximateGreedyCoresetSampler` (`torch.no_grad()`, legacy NumPy + Torch RNGs seeded, selected indices captured, immutable `M0`), Cal-only `tau0`/`tau_patch` (`method="higher"`), `OD-01`/`OD-02` `epsilon_corr` (FP64 raw + FP32), fail-closed **`OD-03`** check, precomputed `d2(p, M0)` & `top30` cache. | `S4`, `S6` | Stop category if `OD-03` triggers (`M_cal < 5`, non-finite/`<=0` `tau_patch` or `epsilon_corr`). Zero Eval IDs in Cal. | — |
+| **Pre-S9 owner gate** | Lock **`OD-09`** (`G1`–`G3` numeric floors `theta_rel`, `K_min`, `U_min`, G2 cutoffs, block aggregation) and **`OD-17`** (`delta_min`, `delta_AUC`, `delta_FPR`, `delta_TPR`, optional `Delta_alt`, 5 H4 inference choices) using only `S4` counts, `S7` Cal stats, non-Eval sensitivity, and owner practical-utility judgments. | `S4`, `S7` | **Strictly zero pilot or confirmatory Eval outcomes visible.** Block `S9` until locked. | `protocol-v0.98-gates-locked` |
+| **S8** *(M6/M7 synth)* | Pure synthetic NumPy verification (parallel once spec closed): `OD-23` queue, `OD-27` Frozen-A replay, `OD-24` append-only `M_dyn`, `OD-25` cross-run `entry_id` (and dup-ID crash), all 16 quarantine edge cases & 18 invariants, `OD-12` proxies, 3-tuple `(origin; s1, s2)` promos, strict-`>` ROC, bounded external-sort Pixel AP vs `sklearn` (`<=1e-12`, ties, `-0.0/+0.0`, all-zero masks, extreme distributions), `OD-28` bootstrap. | `S1` *(parallel with `S2`–`S7`)* | 100% synthetic pass; zero failed invariants; zero orphan temp files. | — |
+| **S9** *(M5+M6+M7 bench; legacy "Stage 6")* | Wire full simulator + batched exact Eval + external-sort Pixel AP + crash/resume; execute **label-blind synthetic** shape-equivalent runtime, memory, I/O, and exact Pixel AP benchmark (`30` core adaptive pilot shape & `48` adaptive confirmatory shape). Extrapolate against owner `T_budget` (**`OD-15`**) and lock **`OD-13`** (`Fit-40` scope) & **`OD-14`** (`S=5` vs `10`). | `S7`, `S8`, `v0.98-gates-locked` | Zero real pilot/confirmatory Eval outcomes accessed; temp files `= 0` post-run. | — |
+| **S10** | End-to-end synthetic 2-category CLI dry run + Eval firewall audit + deterministic replay check. | `S9` | Zero Eval leakage; zero orphan temp files; identical discrete replay. | `protocol-v1.0-pilot-ready` |
+| **S11** *(M8)* | Execute disjoint 2-category pilot (`372` core; `186` Fit-20 gates; optional OFAT `+180`/Fit) and evaluate **already-locked `v0.98` gates**. **Separately gated experiment execution.** | `S10`, `v1.0-pilot-ready` | Never adjust locked gates using pilot outcomes. Failed-gate diagnosis requires controlled amendment (`v1.1`, ...) and leaves pilot categories development-only. | `protocol-v1.0-confirmatory-frozen` (on Go) |
+| **S12** *(M9)* | Execute 5-category confirmatory matrix (`125S` core / `245S` overall w/ OFAT per Fit size + locked `OD-13` `Fit-40` scope). Zero persistent FP32 pixel maps. **Separately gated experiment execution.** | `S11` Go + `v1.0-confirmatory-frozen` | Zero category substitution, Eval tuning, or hidden retries. | — |
+| **S13** *(M10)* | Compute predeclared estimands (`OD-16`), `OD-28` paired stratified cluster bootstrap, Level-2/3 summaries, `H4` fixed-`tau0` inference per `OD-17`, OFAT analyses, and clean replay of saved artifacts. | `S12` | Independent audit verifies headline numbers from saved artifacts; report negative/inconclusive findings honestly. | — |
+| **S14** *(M11)* | Deliver final report, static SVG/PNG plots, reproducible README, secret/data/license scan, optional read-only viewer. | `S13`, `OD-22` | Separate **public-release / visibility-change gates** before publishing. | — |
 
-**Goal:** create source tree, dependency locks, config validation, logging/provenance skeleton and conservative `.gitignore`.
+## Stage operating rules
 
-Tests: clean install/reproduction, source hash and config schema tests. No dataset or model work yet.
-
-## M2 — Dataset inventory and integrity audit
-
-**Goal:** acquire authorized dataset locally, inventory, hashes, duplicate candidate retrieval, cluster grouping, mask/header audit and deterministic partition manifest.
-
-Tests: cross-label exclusion, cluster disjointness, split arithmetic, Fit-20 subset Fit-40, no data in Git.
-
-Exit gate: owner reviews Stage 5 integrity report and approves category eligibility and splits.
-
-## M3 — Feature extraction and cache
-
-**Goal:** implement pinned WideResNet50-2 layer2/layer3 extraction, PatchCore-compatible patch embedding, FP32 chunked cache and provenance.
-
-Tests: CPU parity, optional MPS parity, cache integrity, deterministic output, storage/resource measurements.
-
-## M4 — PatchCore baseline, coreset and calibration
-
-**Goal:** construct Fit memory, 10% coreset, AN-1 squared-L2 scoring, image scores/maps, Cal-only thresholds and baseline metrics.
-
-Tests: upstream parity, quantile ranks, scoring and map behaviour, calibration leakage checks. A limited MVTec AD parity exercise may be run separately if the data license and compute are approved.
-
-## M5 — Stream, FIFO queue and reviewer simulator
-
-**Goal:** deterministic stream order, observable alarm-only queue, fixed review budget and asymmetric reviewer error simulator.
-
-Tests: no ground-truth queue selection, FIFO, review budget, deterministic potential error draws and complete telemetry.
-
-## M6 — Adaptation arms A/B/C
-
-**Goal:** frozen baseline and immediate ungated/gated memory update policies.
-
-Tests: candidate top-30, strict gate, M0 immutable, dynamic append, duplicate diagnostics and correct reviewer-conditioned updates.
-
-## M7 — Quarantine Arm D
-
-**Goal:** implement epsilon matching, independent cluster votes, deterministic one-to-one assignment, promotion, expiry and telemetry.
-
-Tests: all invariants in algorithm/test documents, boundary tests, capacity bounds and reproducibility.
-
-## M8 — Pilot on separate categories
-
-**Goal:** run pilot gates on two categories not used in the five-category confirmatory study.
-
-Exit: G1–G3 evaluated under approved definitions; any protocol amendments signed before confirmatory data are touched. A failed pilot is not hidden or retroactively reclassified.
-
-## M9 — Confirmatory experiment
-
-**Goal:** run five-category main noise grid with approved seed count, fixed splits, arms, queues and checkpoints.
-
-Rules: no parameter tuning on Eval; no category substitution after results; every run manifest and event log archived.
-
-## M10 — Evaluation and research report
-
-**Goal:** calculate image/pixel metrics, estimands, conditional cluster bootstrap, between-seed variation, diagnostics, plots and limitations.
-
-Deliverables: raw structured results, analysis scripts, figures, tables, research narrative and reproducibility guide.
-
-## M11 — Optional portfolio presentation
-
-A UI/report viewer may be considered only after core results are complete. It must not alter experimental outputs or introduce an unnecessary production platform. React/FastAPI is deferred and not a core dependency.
-
-## Stage gates
-
-- Each stage has an explicit authorized scope.
-- Antigravity must inspect Git baseline and diff before mutations.
-- No force push, history rewrite or unrelated scope expansion.
-- Stop on unexpected branch, remote, dirty tree, data mismatch or failing acceptance test.
-- Commit and push approved milestones normally; the project owner/independent reviewer inspects actual GitHub contents before acceptance.
+- Standing authorization covers planned software implementation, corrections, normal commits, and normal pushes across `S0`–`S14` without recurring per-phase permission requests.
+- Separate owner gates remain mandatory for: dataset downloads, model-weight downloads, actual pilot/confirmatory execution, public release, repository visibility changes (`OD-22`), global/system-level modifications, and destructive deletion.
+- Inspect Git baseline, branch, HEAD, remote, status, and full diff before every mutation. No force-push, history rewrite, or destructive cleanup.
