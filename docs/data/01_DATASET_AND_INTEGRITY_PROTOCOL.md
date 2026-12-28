@@ -156,7 +156,33 @@ Deduplication produces **deduplication-defined source clusters** — it does **n
   - Runtime: `CPython 3.12.16`, `torch==2.16.0`, `transformers==5.27.1`, `safetensors==0.8.0`, `numpy==2.5.5`, `pillow==12.3.0` (`41` non-`pip` packages hash-pinned in `requirements-bdup.lock`; S1 `.venv` untouched; zero FAISS).
   - Extraction spec: offline `local_files_only=True`, `exif_transpose`, official `BitImageProcessor` (`shortest_edge=256`, `BICUBIC` resample=3, center crop `224×224`, rescale `1/255`, ImageNet mean/std), `last_hidden_state[:, 0, :]` (`CLS` token, `384-D` FP32), L2 unit normalization `v / max(||v||_2, 1e-12)`, cosine similarity (distance = `1 - cosine`).
   - Device & parity: `mps` (`batch_size=16`, `torch.inference_mode()`), 12-image CPU-vs-MPS parity `rel_frobenius = 3.56e-06`, `max_per_row_rel_l2 = 4.95e-06`, `max_abs = 9.82e-07`, `max_cosine_gap = 1.19e-07`, `mps_repeat_max_abs = 0.0`; throughput `41.1 img/s` (`263.4s` extraction). Descriptor array `(10821, 384)` `float32` (`16,621,184` B, disposable after `S4`).
-- **Open alignment/residual specification gap:** §4 step 6 requires inspecting *"aligned difference/residual images, visual evidence (contact sheets), and local structure"*, but **no alignment transform, reference frame, residual metric, display resolution, or colormap** is specified yet. Blind v2 visual review sheets provide **raw side-by-side comparisons only** (`aligned_residual_checked: false`); generating residual overlays requires a minimal explicit decision (proposed `OD-29` or `OD-26` addendum) before residual generation.
+- **Alignment/residual specification (resolved post-`S0` by `OD-29`, 29 Dec 2026 — see §4.2):** §4 step 6's *"aligned difference/residual images"* requirement is operationalized conservatively as an **identity-grid residual (no geometric registration)**. Raw blind `v2` sheets (`adjudication_v2_blind/`) remain preserved untouched (`aligned_residual_checked: false`); blind `v3` (`adjudication_v3_identity_residual/`) adds lossless native-resolution identity-grid residual PNGs computed from canonical original RGB source images.
+
+### 4.2 `OD-29`: Identity-grid residual specification (no geometric registration)
+
+*(Procedure decision recorded 29 Dec 2026 under the owner's standing delegated protocol authority. The published `protocol-v0.9-pre-data` tag is unchanged; this detail was not present in the original `S0` protocol. `OD-26` remains open for similarity-band calibration, human adjudication, conflict handling, and complete-linkage clustering.)*
+
+**Rationale:** The adjudication task distinguishes same-specimen views from different physical products sharing a common industrial template. Geometric registration can suppress or distort the differences needed to detect that distinction; a conservative identity-grid residual avoids that risk.
+
+**Exact method:**
+
+1. Decode each **original source image** using the canonical Process A orientation/RGB convention (`PIL.ImageOps.exif_transpose`, native RGB — never compressed reviewer JPEGs).
+2. Retain native source dimensions and native pixel coordinate systems.
+3. Require identical width and height (`W_A == W_B` and `H_A == H_B`).
+4. Use only the identity transform `T(x, y) = (x, y)`.
+5. Do **not** apply translation, rotation, scale, affine or perspective transforms, optical flow, feature-based registration, resizing, cropping, padding, or image warping.
+6. Compute each grayscale residual pixel from the original RGB channels (using signed integer arithmetic before `abs` to prevent `uint8` wraparound):
+   - `sumdiff = abs(A_R - B_R) + abs(A_G - B_G) + abs(A_B - B_B)` (range `[0, 765]`)
+   - `R(x, y) = (sumdiff + 1) // 3` (nearest-integer mean absolute RGB channel difference, range `[0, 255]`)
+7. Save the residual as a lossless 8-bit grayscale PNG (`mode="L"`) at native `(W, H)` with zero EXIF/ICC/comment metadata.
+8. Render using fixed linear black-to-white mapping over `[0, 255]`. No per-image contrast stretching, histogram equalization, percentile scaling, or colormap.
+9. Retain raw A/B images as primary evidence. The residual is a **supplementary diagnostic only** — not a similarity score, specimen-identity verdict, or automatic merge signal.
+10. If geometry differs (`(W_A, H_A) != (W_B, H_B)`), do **not** resize or fabricate a residual; mark it unavailable and report the `pair_id`. The reviewer may still inspect the raw pair and choose `uncertain`.
+
+**Reviewer semantics (`aligned_residual_checked`):**
+
+- Key retained for schema compatibility: `false` means the reviewer has **not** inspected the residual panel; `true` means the reviewer personally inspected the **identity-grid** residual panel. It does **not** claim geometric/content registration was performed.
+- Reviewer instructions must state that identity-grid residuals can look **large for shifted same-specimen views** and **small for distinct products sharing a template**. Neither condition decides the verdict alone.
 
 ## 5. Stable cluster identity and deterministic ordering (`OD-10`)
 
