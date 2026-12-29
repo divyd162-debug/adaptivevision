@@ -18,6 +18,17 @@
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
+## Separate application track — Visual Retrieval & Review (`V0`)
+
+`V0` specification integration is the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
+
+- [`docs/visual_retrieval/00_PRODUCT_SPECIFICATION.md`](docs/visual_retrieval/00_PRODUCT_SPECIFICATION.md) — human-in-the-loop visual candidate retrieval and review scope, relationship ontology, and non-goals (not an automatic physical-unit identity classifier or merger).
+- [`docs/visual_retrieval/01_SYSTEM_ARCHITECTURE.md`](docs/visual_retrieval/01_SYSTEM_ARCHITECTURE.md) — proposed local-first modular architecture and external `DATA_ROOT` storage boundary.
+- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions.
+- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-013` and `V1` open items (does not alter `OD-01`–`OD-31`).
+
+> **Authorization note:** Integrating the `V0` specification is documentation-only and **does not authorize implementation** (application code, dependency installation, dataset/model downloads, inference, experiments, release tags, repository visibility changes under `OD-22`, or public release/announcement) beyond whatever the owner has separately authorized for the next milestone.
+
 ## Core research idea
 
 A frozen PatchCore detector stores feature vectors from normal training images. When a new image triggers an alarm, a simulated human reviewer may label it normal or defective. If a defective image is incorrectly labelled normal and its novel patches are admitted to the normal memory, future similar defects may receive lower anomaly scores. AdaptiveVision tests that risk under an observable FIFO alarm queue (`B=30`, immediate sequential review per `OD-23`) and compares four memory policies:

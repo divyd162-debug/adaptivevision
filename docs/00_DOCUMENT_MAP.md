@@ -1,6 +1,6 @@
 # Document Map and Authority Rules
 
-**Status (29 December 2026 — Option B Closeout `P8.6` / `OD-31`):** Active documentation index. **`S0`–`S3`** remain preserved (`protocol-v0.9-pre-data` signed annotated tag, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`, **unchanged**; local ED25519 SSH verified, GitHub API `unknown_key`). Option B research **`P8.2`–`P8.5.1`** is complete (`P8.4` and `P8.5.1` both **`PASS WITH CAVEATS`**) and **`P8.6`** closes out documentation governance (`OD-31` addendum). **VisA physical-instance identity evaluation was NOT completed.** **Original `S4`–`S14` PatchCore research remains PAUSED** (`OD-26`, `OD-29`, `OD-30` preserved unmodified). Software implementation is a separate future track.
+**Status (29 December 2026 — Option B Closeout `P8.6` / `OD-31`):** Active documentation index. **`S0`–`S3`** remain preserved (`protocol-v0.9-pre-data` signed annotated tag, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`, **unchanged**; local ED25519 SSH verified, GitHub API `unknown_key`). Option B research **`P8.2`–`P8.5.1`** is complete (`P8.4` and `P8.5.1` both **`PASS WITH CAVEATS`**) and **`P8.6`** closes out documentation governance (`OD-31` addendum). **VisA physical-instance identity evaluation was NOT completed.** **Original `S4`–`S14` PatchCore research remains PAUSED** (`OD-26`, `OD-29`, `OD-30` preserved unmodified). Software implementation is a separate future track. **Active separate application track (`V0`):** [`docs/visual_retrieval/`](visual_retrieval/00_PRODUCT_SPECIFICATION.md) integrates the proposed *AdaptiveVision Visual Retrieval & Review* specification baseline (documentation only; not the resumed PatchCore experiment; does not authorize implementation beyond what the owner separately authorizes for the next milestone).
 
 ## Reading order
 
@@ -30,6 +30,20 @@
 | 21 | [`prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) | Historical publication prompt (audit record only) | COMPLETED — DO NOT RUN AGAIN (commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`) |
 | 22 | [`planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md`](planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md) | Historical planning/audit artifact capturing the pre-S0 integrated review and 19-gap audit | **HISTORICAL PLANNING/AUDIT ARTIFACT** — superseded as operational guidance by the canonical documents above; **not** an alternative source of truth |
 
+## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`)
+
+`V0` specification integration is the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed. These documents **do not authorize implementation** (code, package installation, downloads, inference, experiments, release tags, visibility changes, or public release) beyond whatever the owner separately authorizes for the next milestone.
+
+| Order | Document | Purpose | Authority / status |
+|---:|---|---|---|
+| V0.1 | [`visual_retrieval/00_PRODUCT_SPECIFICATION.md`](visual_retrieval/00_PRODUCT_SPECIFICATION.md) | Product goal, scope, relationship ontology, workflows, functional requirements, and non-goals | Proposed v0.1 baseline (separate application track; docs-only) |
+| V0.2 | [`visual_retrieval/01_SYSTEM_ARCHITECTURE.md`](visual_retrieval/01_SYSTEM_ARCHITECTURE.md) | Local-first modular monolith, runtime/worker isolation, storage layout, and index-generation contract | Proposed v0.1 baseline (separate application track; docs-only) |
+| V0.3 | [`visual_retrieval/02_DATA_MODEL_AND_API_CONTRACTS.md`](visual_retrieval/02_DATA_MODEL_AND_API_CONTRACTS.md) | Entities, identifiers, candidate invariants, API v1 surface, transactions, and export contract | Proposed v0.1 baseline (separate application track; docs-only) |
+| V0.4 | [`visual_retrieval/03_EVALUATION_AND_ACCEPTANCE.md`](visual_retrieval/03_EVALUATION_AND_ACCEPTANCE.md) | Engineering validation vs. identity-GT eligibility, synthetic fixtures, retrieval metrics, and release gates | Proposed v0.1 baseline (separate application track; docs-only) |
+| V0.5 | [`visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) | Ordered `V0`–`V7` application milestones, exit criteria, and stop conditions | Proposed v0.1 baseline (separate application track; docs-only) |
+| V0.6 | [`visual_retrieval/05_GOVERNANCE_SECURITY_AND_LICENSING.md`](visual_retrieval/05_GOVERNANCE_SECURITY_AND_LICENSING.md) | Claim boundaries, dataset/model licensing, local protection, threat model, and public-release checklist | Proposed v0.1 baseline (separate application track; docs-only) |
+| V0.7 | [`visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) | Application-track `VR-ADR-001`–`VR-ADR-013`, established facts, `V1` open items, and gated decisions | Proposed v0.1 baseline (does not edit or supersede `OD-01`–`OD-31`) |
+
 ## Status vocabulary
 
 - **DRAFT / CANDIDATE:** genuinely unapproved future proposals, amendments, or draft material awaiting acceptance review or a future staged tag (does **not** describe the already-published `protocol-v0.9-pre-data` baseline).
@@ -47,5 +61,6 @@
 4. `planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md` and `prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md` are historical audit records and must never override canonical documents.
 5. Antigravity reports, generated notes, and unverified implementation assumptions are not authoritative unless reviewed and accepted.
 6. External sources support facts about published methods, datasets, and software; they do not decide project-specific experimental parameters or licensing outside their explicit terms.
+7. `visual_retrieval/` governs **only** the separate *AdaptiveVision Visual Retrieval & Review* application track (`V0` proposed baseline). It does not override, amend, or reopen the completed Option B research closeout (`P8.2`–`P8.6`, `OD-30`/`OD-31`), the paused PatchCore protocol (`S0`–`S14`), `OD-01`–`OD-31`, or the signed tag `protocol-v0.9-pre-data`.
 
 When two canonical documents conflict, stop the affected task, show the exact conflict, and seek owner direction. Do not choose whichever document is newer without checking approval status.

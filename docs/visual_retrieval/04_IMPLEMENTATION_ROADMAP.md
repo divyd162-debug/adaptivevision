@@ -1,0 +1,121 @@
+# Implementation Roadmap — Visual Retrieval & Review
+
+**Version:** 0.1 (proposed baseline)  
+**Status:** Ordered implementation proposal. Only specification/architecture work is currently authorized by this package. Later phases retain their own gates.
+
+## 1. Track separation
+
+This is a new application track. It does not resume the original PatchCore S4–S14 experiment, does not change `protocol-v0.9-pre-data`, and does not reinterpret P8.2–P8.6 results. The old research track remains paused and historically immutable.
+
+## 2. Milestone graph
+
+```text
+V0 Specification integration & owner review
+          │
+          ▼
+V1 Baseline / reuse / environment audit (read-only first)
+          │
+          ▼
+V2 Safe ingestion + inventory + deterministic exact duplicates
+          │
+          ▼
+V3 Feature profiles + independent candidate retrieval channels
+          │
+          ▼
+V4 Review workflow + append-only history + audit export
+          │
+          ▼
+V5 Evaluation harness + failure analysis + acceptance closure
+          │
+          ▼
+V6 Local packaging / demo hardening
+          │
+          └── Separate gate: remote deployment / public release
+```
+
+## 3. Milestones and exit criteria
+
+### V0 — Specification integration (current)
+
+**Scope:** reconcile this package with the complete P8.6 handoff and current repository; integrate only the new `docs/visual_retrieval/` documents; update the document map/roadmap with a clear separate-track link only if the local agent proves there is no conflict. Preserve historical docs and existing S1 code.
+
+**Allowed:** read-only repo/hand-off inspection and documentation changes.
+
+**Not allowed:** source code, package installation, dataset/model acquisition, inference, experiments, public branch push, release tag or visibility changes.
+
+**Exit criteria:** docs cross-links valid; all assumptions/open decisions explicit; local diff contains only approved documentation paths; no checksum/history changes outside the intended docs and manifest. Stop for owner review.
+
+### V1 — Baseline, reuse and environment audit
+
+**Scope:** inspect current Git baseline, working tree, Python environments, dependency locks, S1 config/provenance APIs, external `DATA_ROOT`, P8.6 inventory and S3 artifact manifests; measure current RAM/swap/disk and MPS status; verify local DINOv2 model file and preprocessing config if reuse is desired.
+
+**No code mutation at the beginning.** Produce a reuse matrix:
+- reusable as-is;
+- reusable after adapter/tests;
+- not reusable;
+- blocked by missing artifact/rights/metadata.
+
+**Do not download** anything. If a model or data artifact is missing, stop and report the separate authorization required.
+
+**Exit criteria:** verified baseline and exact file scope; no unresolved dependency conflict; measured storage headroom; model/index compatibility report; explicit plan for dependency isolation. Any actual install or environment mutation must be part of a scoped V1 implementation task and must remain project-local.
+
+### V2 — Safe ingest and exact-duplicate foundation
+
+**Scope:** supported image import, source manifest, stable asset IDs, SHA-256 byte hashes, canonical decoded-pixel hashing, thumbnail generation, strict validation, recoverable storage writes and collection inventory.
+
+**Exit criteria:** all V2 import/provenance tests pass; malformed/path-traversal/oversized fixtures fail closed; idempotent import semantics proven; original bytes immutable; no large data committed to Git; artifact manifest hashes reconcile.
+
+### V3 — Retrieval channels and index generations
+
+**Scope:** separate pHash, dHash and pinned DINOv2-small CLS retrieval channels; exact chunked cosine Top-K; candidate union retaining independent ranks/scores; immutable index generation manifest; deterministic tie-breaking; per-asset error reporting.
+
+**Dependencies:** V1 compatibility audit and V2 stable asset contract. Use existing local model artifacts only after path/checksum/revision/preprocessor verification. No model download by default.
+
+**Exit criteria:** hash/embedding tests pass; chunked ranking matches reference; index asset order and descriptors reconcile; no NxN pair matrix; no automatic identity decisions; the model environment is isolated from the API environment; benchmark report describes resource use on the actual Mac.
+
+### V4 — Human review workflow
+
+**Scope:** collection list, candidate queue, side-by-side viewer, independent retrieval evidence panel, relation ontology, rationale/evidence validation, append-only review events, supersession and audit history.
+
+**Exit criteria:** review state tests pass; same-physical-unit evidence restriction enforced; supersession preserves history; no merge/delete controls; UI shows relation level and evidence channel accurately; exports reconcile with DB.
+
+### V5 — Evaluation, security and acceptance closure
+
+**Scope:** deterministic synthetic fixtures, labelled-pair import contract, retrieval metric implementation, leakage controls, security tests, dependency/license audit, documentation and demo data review.
+
+**Exit criteria:** full backend/frontend test suite passes; retrieval metrics only reported for eligible labelled pairs; no claim exceeds dataset construct; no secrets or datasets in Git; audit export reproducible; known limitations documented.
+
+### V6 — Local packaging and portfolio demonstration
+
+**Scope:** one-command local startup, sample synthetic fixture, demo workflow, screenshots/gif if prepared from local UI, architecture/readme polish, reproducible setup guide.
+
+**Exit criteria:** fresh local environment setup documented and tested; app binds loopback by default; no proprietary or unlicensed images/weights included; clear demo limitations; dependency and artifact manifests current.
+
+### V7 — Remote deployment / public release (separate owner gate)
+
+Requires explicit review of authentication, authorization, network exposure, upload isolation, TLS, secrets, CORS/CSRF, rate limits, backups, data retention, object storage, data residency, operational costs, licensing and user consent. No automatic start after V6.
+
+## 4. Global stop conditions
+
+Stop and report without further mutation if:
+- local HEAD/branch/remote or working tree differs from the expected baseline without explanation;
+- a requested artifact path or DATA_ROOT is missing, a symlink, or unexpectedly points inside the Git repository;
+- a checksum, manifest, source revision, model revision or preprocessing profile does not match;
+- free storage falls below the owner-approved hard limit or is inadequate for the measured workload;
+- image parsing or index integrity fails;
+- a task requires an unapproved dataset/model download, external API, global/system change, destructive deletion or public release;
+- the proposed change would alter S0–S3, OD-26/OD-29/OD-30/OD-31, the P8.6 handoff, or the original PatchCore spec;
+- implementation requires inventing a threshold, identity ontology, dataset label or experimental claim not specified here.
+
+## 5. Git and change control
+
+- Verify `git status`, branch, HEAD, remotes and exact `origin/main` before every change.
+- Never reset, clean, force-push, rebase shared history, overwrite user changes or stage broad globs.
+- Add only the new docs in V0; do not rewrite historical research docs.
+- Preserve `protocol-v0.9-pre-data` tag object and peeled target exactly.
+- Keep datasets, images, thumbnails, descriptors, weights, model caches, exports and local DB out of Git.
+- Public release, release tags and visibility changes remain separate gates.
+
+## 6. Reporting format
+
+Every milestone report separates: actual actions; exact files touched; tests/checks and outputs; measured vs estimated values; local/remote Git status; artifacts reused/downloaded/created; license status; limitations; open blockers; confirmation that out-of-scope work was not performed.
