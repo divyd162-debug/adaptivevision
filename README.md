@@ -1,5 +1,7 @@
 # AdaptiveVision
 
+**Application track:** *A human-in-the-loop visual retrieval and review system.* (`V0`–`V9` published on `main`; GitHub Actions CI passing on `ubuntu-24.04` for the model-free suite; local-only loopback app, not approved for remote/multi-user deployment.)
+
 **Active research title (`OD-31`, 29 December 2026; supersedes `OD-30` working wording while preserving `OD-30` as historical `P8.2` record):** *Evaluating Visual Retrieval and Cross-Domain Pair Verification Under Domain and Construct-Operational Shift*
 
 *(Original PatchCore subtitle preserved as paused baseline: Feedback-Aware Industrial Visual Anomaly Detection with Controlled Memory Adaptation)*
@@ -18,7 +20,7 @@
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
-## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`–`V9` complete locally; `CONDITIONAL GO` for portfolio source publication)
+## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`–`V9` published; CI passing on model-free suite)
 
 **AdaptiveVision Visual Retrieval & Review** is a **human-in-the-loop visual retrieval and review system** — **not** an automatic physical-product identity detector, **not** a production-hosted service, and **not** the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
 
@@ -33,28 +35,47 @@ FastAPI + Pydantic v2 API (.runtime/visual-review-venv, PYTHONPATH=src)
    └── Offline subprocess ──► .runtime/bdup-venv (CPU DINOv2-small, local_files_only=True)
 ```
 
-### Capabilities & Engineering Choices
+### Key Engineering Capabilities
 
-- **Multi-channel candidate retrieval (never merged scores as probabilities):** exact raw-byte `SHA-256`, canonical decoded-pixel `SHA-256`, S3-exact `dHash`/`pHash`, isolated offline `DINOv2-small` 384-D CLS cosine (`exact_blocked_cosine_fp64acc_v1`), and display-only `rrf_k60_v1` ordering explicitly labeled *not identity confidence*.
-- **Auditable 4-D human review workflow (`VR-ADR-018`):** `assessment_quality`, `physical_unit_relationship`, `product_model_relationship`, and `visual_relationship`, enforced in DB/API/UI with `unknown` always valid, append-only `review_events` triggers, transactional supersession, idempotency, authoritative SQL `is_current` status past `200` reviews, and sanitized `review_audit_export_v1` JSONL exports with `content_sha256`.
-- **Reproducibility & CI:** hash-pinned Python lockfiles (`--require-hashes --no-deps`), `npm ci`, `.github/workflows/ci.yml` (full-SHA pinned actions, `ubuntu-24.04`, model-free CI suite + Chromium smoke E2E; remote GitHub Actions run pending push), and `./scripts/verify_local.sh` (`--with-model-e2e` for offline `DINOv2-small` checks).
-- **Quick local setup & ephemeral demo:**
-  ```bash
-  # Deterministic local verification (default: CI-compatible, zero model weights)
-  ./scripts/verify_local.sh
-  # Full verification including local offline DINOv2-small worker & E2E
-  ./scripts/verify_local.sh --with-model-e2e
-  # Ephemeral 40-image synthetic demo (auto-cleaned on exit, loopback only)
-  PYTHONPATH=src .runtime/visual-review-venv/bin/python -m adaptivevision.visual_review.demo.cli \
-    --serve --port 8765 \
-    --worker-python .runtime/bdup-venv/bin/python \
-    --model-dir "$HOME/Datasets/AdaptiveVision/models/facebook_dinov2-small"
-  ```
-- **Synthetic benchmark snapshot (`synthetic_retrieval_bench_v1_1`, `40` generated images, `seed=20261229`, exact repeat digest `c538389d...`):** Scope A (`28` same-digital-source pairs) `DINOv2` / `hybrid RRF` `Recall@10 = 0.929`, `MRR@10 = 1.000`, `Distractor@10 = 0.75` / `0.50`; Scope B (transformed only, `20` pairs) `exact`/`canonical` `Recall@10 = 0.000`, `DINOv2` `Recall@10 = 0.900`, `MRR@10 = 0.333`. `source_group_id` means *same generated digital source image*, **not** physical-unit identity.
-- **Security, privacy & known limitations:** Loopback-only (`127.0.0.1` / `::1`), `Host` allowlist, mutating `Origin` check, defensive HTTP headers (`CSP`, `DENY`, `nosniff`, `no-referrer`, `CORP`, `COOP`), sanitized diagnostics (`no-store`), zero datasets/weights/DBs in Git. `npm audit`: `0` vulnerabilities (`162` JS deps, `2026-12-30`). **Python vulnerability scan NOT performed** (no local scanner installed). **Not approved for remote hosting:** requires auth/RBAC, exact-origin CSRF tokens, TLS, PostgreSQL concurrency, containerized workers, CSP tightening, Python vuln scan, `OD-22` visibility review (`PUBLIC`, unchanged), and a valid Target C physical-unit dataset.
-- **Future work (gated, not started):** remote auth/TLS/PostgreSQL architecture, Python vulnerability audit in an isolated env, ESLint/CSP polish, and construct-appropriate Target B/C dataset acquisition.
+- **Multi-channel visual candidate retrieval:** exact raw-byte `SHA-256`, canonical decoded-pixel `SHA-256` (`canonical_rgb_v1`), and S3-exact `dHash`/`pHash` kept as separate channels.
+- **`DINOv2-small` image embeddings:** 384-D FP32 CLS descriptors computed in an isolated offline CPU subprocess (`local_files_only=True`, pinned `model.safetensors` SHA-256) with exact blocked cosine Top-K (`exact_blocked_cosine_fp64acc_v1`).
+- **Deterministic hybrid ranking:** `rrf_k60_v1` display-only candidate ordering alongside independent per-channel ranks and scores — explicitly labeled *not identity confidence*.
+- **Immutable indexing generations:** `0002_index_generations.sql` + `indexing.cli` write checksummed index files outside SQLite and promote active generations atomically.
+- **Pairwise human review with supersession & audit history:** `VR-ADR-018` four-dimension ontology (`assessment_quality`, `physical_unit_relationship`, `product_model_relationship`, `visual_relationship`), `unknown` always valid, append-only `review_events` SQLite triggers, transactional supersession, idempotency, and authoritative SQL `is_current` status past `200` reviews.
+- **Sanitized JSONL audit exports:** deterministic `review_audit_export_v1` exports with `content_sha256`, UUID download filename, and zero filesystem-path or `idempotency_key` leakage.
+- **FastAPI + React/TypeScript architecture:** local-first single-origin loopback server (`127.0.0.1` / `::1`), strict Pydantic v2 configs, stdlib `sqlite3`, copy-only `0700`/`0600` storage, `Host`/`Origin`/CSP security headers, and React 19 + TypeScript 7.1 + Vite 8 UI.
+- **Automated backend, frontend, and browser E2E testing:** hash-pinned Python lockfiles (`--require-hashes --no-deps`), `npm ci`, `.github/workflows/ci.yml` (full-SHA pinned actions, `ubuntu-24.04`, model-free CI run [`52609923491`](https://github.com/divyd162-debug/adaptivevision/actions/runs/52609923491) passing), and `./scripts/verify_local.sh` (`53` S1 + `75` CI / `1` local model-backed backend + `9` Vitest/RTL + `1` CI model-free / `1` local model-backed Playwright E2E).
 
-### Application-track documentation (`V0`–`V9` complete locally; push/publication & remote deployment gated)
+### Quick Local Setup, Verification & Ephemeral Demo
+
+```bash
+# Deterministic local verification (default: CI-compatible, zero model weights)
+./scripts/verify_local.sh
+# Full verification including local offline DINOv2-small worker & E2E
+./scripts/verify_local.sh --with-model-e2e
+# Ephemeral 40-image synthetic demo (auto-cleaned on exit, loopback only)
+PYTHONPATH=src .runtime/visual-review-venv/bin/python -m adaptivevision.visual_review.demo.cli \
+  --serve --port 8765 \
+  --worker-python .runtime/bdup-venv/bin/python \
+  --model-dir "$HOME/Datasets/AdaptiveVision/models/facebook_dinov2-small"
+```
+
+### Synthetic Benchmark Snapshot
+
+`synthetic_retrieval_bench_v1_1` (`40` generated images, `seed=20261229`, exact repeat digest `c538389d...`): Scope A (`28` same-digital-source pairs) `DINOv2` / `hybrid RRF` `Recall@10 = 0.929`, `MRR@10 = 1.000`, `Distractor@10 = 0.75` / `0.50`; Scope B (transformed only, `20` pairs) `exact`/`canonical` `Recall@10 = 0.000`, `DINOv2` `Recall@10 = 0.900`, `MRR@10 = 0.333`. `source_group_id` means *same generated digital source image*, **not** physical-unit identity.
+
+### Security, Privacy & Known Limitations
+
+- Loopback-only (`127.0.0.1` / `::1`), `Host` allowlist, mutating `Origin` check, defensive HTTP headers (`CSP`, `DENY`, `nosniff`, `no-referrer`, `CORP`, `COOP`), sanitized diagnostics (`no-store`), zero datasets/weights/DBs/screenshots in Git.
+- **This is not an automatic physical-unit identity detector.**
+- **Retrieval scores are not identity probabilities.**
+- **Physical-unit ground-truth evaluation remains incomplete** (VisA physical-instance identity eval not completed; TWIN operational construct limits unchanged; Target C dataset not held).
+- **Python vulnerability scanning has not been performed** (no `pip-audit`/`osv-scanner` installed locally; `npm audit` reported `0` vulnerabilities across `162` JS deps on `2026-12-30` and does not cover Python).
+- **The historical V5 SBOM (`docs/visual_retrieval/v5_sbom_cyclonedx.json`) is not a current SBOM** (predates V7's `@playwright/test@1.66.1` addition).
+- **The local application is not approved for multi-user remote deployment** (requires auth/RBAC/sessions, exact-origin CSRF tokens, TLS/reverse proxy, PostgreSQL concurrency & backups, containerized worker isolation, CSP tightening, Python CVE scan, and `OD-22` visibility review [`PUBLIC`, unchanged]).
+- **Future work (gated, not started):** remote auth/TLS/PostgreSQL architecture, isolated Python vulnerability audit, SBOM refresh, ESLint/CSP polish, and construct-appropriate Target B/C dataset acquisition.
+
+### Application-track documentation (`V0`–`V9` published; remote deployment gated)
 
 - [`docs/visual_retrieval/V9_RELEASE_CANDIDATE_AUDIT.md`](docs/visual_retrieval/V9_RELEASE_CANDIDATE_AUDIT.md) — release-candidate audit, commit-range privacy/security/SBOM review, fresh-worktree reproduction, and `CONDITIONAL GO` portfolio decision.
 - [`docs/visual_retrieval/V8_CI_AND_PORTFOLIO_READINESS.md`](docs/visual_retrieval/V8_CI_AND_PORTFOLIO_READINESS.md) — GitHub Actions CI jobs/triggers, test classification matrix, `verify_local.sh`, `npm audit` vs. Python scan gap, screenshot procedure, and carried-forward blockers.
@@ -71,7 +92,7 @@ FastAPI + Pydantic v2 API (.runtime/visual-review-venv, PYTHONPATH=src)
 - [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V9` milestones, exit criteria, and stop conditions (remote deployment / public release remains separately gated).
 - [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-031` and open gates (does not alter `OD-01`–`OD-31`).
 
-> **Authorization note:** `V9` records the local release-candidate audit (`CONDITIONAL GO` for portfolio source publication pending owner push approval, `OD-22` confirmation, remote CI run verification, and Python vuln-scan disclosure). No push, release tag, visibility change, remote deployment, or `V10` work has started.
+> **Publication note:** `V0`–`V9` were published to `main` (`bd418ec`, GitHub Actions run [`52609923491`](https://github.com/divyd162-debug/adaptivevision/actions/runs/52609923491) passing on the model-free CI suite). No release tag, visibility change (`PUBLIC`, unchanged), remote deployment, or `V10` work has started.
 
 ## Core research idea
 
