@@ -7,6 +7,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -28,8 +29,47 @@ from adaptivevision.visual_review.services import (
 logger = logging.getLogger("adaptivevision.visual_review")
 
 
+_DEFAULT_LOOPBACK_HOSTS: tuple[str, ...] = ("127.0.0.1", "::1", "localhost")
+_MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_CSP_HEADER = (
+    "default-src 'self'; "
+    "img-src 'self' data: blob:; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+def _extract_hostname(raw_host: str) -> str | None:
+    candidate = raw_host.strip()
+    if not candidate or any(ch in candidate for ch in ("/", "\\", "@", " ", "\r", "\n")):
+        return None
+    try:
+        parsed = urlsplit(f"//{candidate}")
+    except ValueError:
+        return None
+    if parsed.hostname is None:
+        return None
+    return parsed.hostname.lower()
+
+
 def _error_payload(code: str, message: str) -> dict[str, dict[str, str]]:
     return {"error": {"code": code, "message": message}}
+
+
+def _apply_security_headers(response: object) -> None:
+    headers = getattr(response, "headers", None)
+    if headers is None:
+        return
+    headers.setdefault("X-Content-Type-Options", "nosniff")
+    headers.setdefault("Referrer-Policy", "no-referrer")
+    headers.setdefault("X-Frame-Options", "DENY")
+    headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    headers.setdefault("Content-Security-Policy", _CSP_HEADER)
 
 
 def create_app(
@@ -38,6 +78,7 @@ def create_app(
     spa_dist_dir: Path | None = None,
     worker_python: Path | None = None,
     model_dir: Path | None = None,
+    allowed_hosts: tuple[str, ...] = _DEFAULT_LOOPBACK_HOSTS,
 ) -> FastAPI:
     """Create a configured loopback-only FastAPI app with no wildcard CORS.
 
@@ -72,6 +113,49 @@ def create_app(
     app.state.audit_export_service = AuditExportService(config)
     app.state.worker_python = worker_python
     app.state.model_dir = model_dir
+    allowed_host_set = frozenset(h.lower().strip("[]") for h in allowed_hosts)
+
+    @app.middleware("http")
+    async def _enforce_loopback_and_headers(request: Request, call_next: object) -> object:
+        # 1. Host-header allowlist mitigates DNS-rebinding against loopback server.
+        raw_host = request.headers.get("host", "")
+        hostname = _extract_hostname(raw_host)
+        if hostname is None or hostname not in allowed_host_set:
+            resp = JSONResponse(
+                status_code=400,
+                content=_error_payload("INVALID_HOST", "host header is not allowed"),
+            )
+            _apply_security_headers(resp)
+            return resp
+
+        # 2. Same-origin Origin check on mutating requests blocks cross-origin browser CSRF.
+        if request.method in _MUTATING_METHODS:
+            origin = request.headers.get("origin")
+            if origin is not None:
+                try:
+                    parsed_origin = urlsplit(origin.strip())
+                except ValueError:
+                    parsed_origin = None
+                if (
+                    parsed_origin is None
+                    or parsed_origin.scheme not in {"http", "https"}
+                    or parsed_origin.hostname is None
+                    or parsed_origin.hostname.lower() not in allowed_host_set
+                ):
+                    resp = JSONResponse(
+                        status_code=403,
+                        content=_error_payload(
+                            "CROSS_ORIGIN_REJECTED", "cross-origin mutating request rejected"
+                        ),
+                    )
+                    _apply_security_headers(resp)
+                    return resp
+
+        response = await call_next(request)  # type: ignore[operator]
+        _apply_security_headers(response)
+        if request.url.path == "/api/v1/diagnostics":
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.exception_handler(VisualReviewError)
     async def _handle_domain_error(

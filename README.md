@@ -18,10 +18,11 @@
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
-## Separate application track — Visual Retrieval & Review (`V0`–`V6` complete; `V7` not started)
+## Separate application track — Visual Retrieval & Review (`V0`–`V7` complete locally; remote deployment gated)
 
-`V0` (`7a1a646`), `V1` (`72382e0`), `V2` (`c45a113`), `V3` (`035a486`), `V4` (`58fb928`), `V5` (`0f9a17b`), `V5.1` (`dbf4774`), and `V6` (ephemeral synthetic demo CLI, sanitized `/api/v1/diagnostics`, authoritative `is_current` history status, and fresh-checkout setup/portfolio guide; `53` S1 + `73` V2–V6 + `9` Vitest/RTL tests passing) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
+`V0` (`7a1a646`), `V1` (`72382e0`), `V2` (`c45a113`), `V3` (`035a486`), `V4` (`58fb928`), `V5` (`0f9a17b`), `V5.1` (`dbf4774`), `V6` (`2dee14d`), and `V7` (loopback `Host`/`Origin`/CSP security hardening, circular-import & `runpy` warning fixes, and real Chromium Playwright E2E; `53` S1 + `76` V2–V7 + `9` Vitest/RTL + `1` full-stack Playwright E2E passing) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
 
+- [`docs/visual_retrieval/V7_SECURITY_AND_RELEASE_READINESS.md`](docs/visual_retrieval/V7_SECURITY_AND_RELEASE_READINESS.md) — V7 security audit (`P0`–`P3`), loopback `Host`/`Origin`/CSP hardening, Playwright real-browser E2E results, Python/JS audit status, and deployment blockers.
 - [`docs/visual_retrieval/V6_DEMO_AND_SETUP_GUIDE.md`](docs/visual_retrieval/V6_DEMO_AND_SETUP_GUIDE.md) — fresh-checkout setup, ephemeral synthetic demo launcher (`demo.cli`), startup diagnostics, API overview, and portfolio-ready summary.
 - [`docs/visual_retrieval/V5_1_CORRECTNESS_REPORT.md`](docs/visual_retrieval/V5_1_CORRECTNESS_REPORT.md) — conventional `MRR@10`, recall/coverage/distance stats (`synthetic_retrieval_bench_v1_1`), and >200-review targeted pair lookup.
 - [`docs/visual_retrieval/V5_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V5_IMPLEMENTATION_REPORT.md) — V5 audit findings (P1 CLI fix), `synthetic_retrieval_bench_v1` results, hardened regression coverage, and SBOM/license findings.
@@ -30,10 +31,10 @@
 - [`docs/visual_retrieval/V3_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V3_IMPLEMENTATION_REPORT.md) — V3 fingerprints, offline CPU DINOv2-small worker smoke test, bit-identical blocked Top-K, `rrf_k60_v1` hybrid union, immutable `0002_index_generations.sql`, CLI builder, and `/api/v1` retrieval routes.
 - [`docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md) — V2 backend foundation, `.runtime/visual-review-venv`, SQLite schema, validation, immutable copy-only storage, and ingestion API.
 - [`docs/visual_retrieval/V1_BASELINE_AUDIT.md`](docs/visual_retrieval/V1_BASELINE_AUDIT.md) — V1 S1 reuse matrix, DINOv2-small & S3 checksum audit, fresh Mac measurements, and resolved architecture baseline.
-- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions (`V7` remote/public deployment remains separately gated).
-- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-028` and open gates (does not alter `OD-01`–`OD-31`).
+- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions (remote deployment / public release remains separately gated).
+- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-029` and open gates (does not alter `OD-01`–`OD-31`).
 
-> **Authorization note:** `V6` covers local loopback demonstration and setup reproducibility only (no remote hosting, auth rollout, VisA/TWIN ingestion, persistent demo DB, downloads, release tags, visibility changes under `OD-22`, pushes, or public announcement). `V7` has **not** started.
+> **Authorization note:** `V7` covers local-only security hardening, Playwright browser E2E, and release-readiness documentation (no remote hosting, auth rollout, VisA/TWIN ingestion, persistent demo DB, unauthorized downloads, release tags, visibility changes under `OD-22`, pushes, or public announcement). Remote deployment / public release has **not** started.
 
 ## Core research idea
 

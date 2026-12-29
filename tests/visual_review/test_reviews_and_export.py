@@ -206,7 +206,7 @@ def test_review_lifecycle_supersession_idempotency_triggers_and_export(
     c1, _, a1, a2, a3, gen_id = _seed_collections_and_assets(app_config)
     app = create_app(app_config)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # Cross-collection rejected.
         cross = client.post(
             "/api/v1/reviews",
@@ -372,7 +372,7 @@ def test_review_pointer_rollback_on_failure(
         raise RuntimeError("simulated pointer failure")
 
     monkeypatch.setattr(ReviewRepository, "upsert_current", _boom)
-    with TestClient(app, raise_server_exceptions=False) as client:
+    with TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False) as client:
         resp = client.post(
             "/api/v1/reviews",
             json={
@@ -404,7 +404,7 @@ def test_spa_static_serving_does_not_swallow_api_routes(
     dist.mkdir()
     (dist / "index.html").write_text("<html><body>SPA</body></html>", encoding="utf-8")
     app = create_app(app_config, spa_dist_dir=dist)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         assert client.get("/collections").status_code == 200
         assert "SPA" in client.get("/collections").text
         assert client.get("/api/v1/healthz").status_code == 200

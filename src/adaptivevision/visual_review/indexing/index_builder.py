@@ -21,6 +21,7 @@ import stat
 import tempfile
 import uuid
 from collections.abc import Callable, Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -71,7 +72,6 @@ from adaptivevision.visual_review.retrieval.fingerprints import (
     compute_phash_64,
 )
 from adaptivevision.visual_review.retrieval.hybrid import RANK_FUSION_VERSION
-from adaptivevision.visual_review.services.collection_service import utc_now_iso
 from adaptivevision.visual_review.storage import (
     ImmutableImageStore,
     sha256_file_stream,
@@ -81,6 +81,10 @@ from adaptivevision.visual_review.storage import (
 EmbeddingExtractorFn = Callable[
     [str, str, Sequence[WorkerAssetInput], Path], WorkerRunOutput
 ]
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def _atomic_write_file(dest: Path, data: bytes) -> None:
@@ -332,7 +336,7 @@ class IndexBuilder:
                 asset_count=len(assets),
                 checkpoint_sha=checkpoint_sha,
                 processor_digest=processor_digest,
-                created_at=str(manifest.get("created_at", utc_now_iso())),
+                created_at=str(manifest.get("created_at", _utc_now_iso())),
                 assets=assets,
                 fp_rows=fp_data["rows"],
             )
@@ -415,7 +419,7 @@ class IndexBuilder:
             rm_sha, _ = sha256_file_stream(tmp_gen_dir / "row_map.json", error_cls=IndexCorruptError)
             fp_sha, _ = sha256_file_stream(tmp_gen_dir / "fingerprints.json", error_cls=IndexCorruptError)
 
-            created_at = utc_now_iso()
+            created_at = _utc_now_iso()
             manifest_payload = {
                 "schema_version": "index_manifest_v1",
                 "generation_id": generation_id,
@@ -543,7 +547,7 @@ class IndexBuilder:
         if [m.asset_id for m in members] != [a.asset_id for a in assets]:
             raise IndexCorruptError("index member ordering mismatch")
 
-        activated_at = utc_now_iso()
+        activated_at = _utc_now_iso()
         conn = open_connection(self._config)
         try:
             with write_transaction(conn):

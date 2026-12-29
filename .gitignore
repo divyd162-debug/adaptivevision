@@ -98,6 +98,8 @@ env/
 # Frontend local dependencies and build outputs (future V4 UI)
 node_modules/
 apps/*/dist/
+apps/*/test-results/
+apps/*/playwright-report/
 
 # PDFs and locally generated/dataset images (narrow exceptions preserve small approved fixtures & UI assets)
 *.pdf

@@ -144,7 +144,7 @@ def test_failed_build_preserves_previous_active_generation_and_detects_corruptio
         failing_builder.build_and_activate(cid)
 
     app = create_app(app_config)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         st_resp = client.get(f"/api/v1/collections/{cid}/index")
         assert st_resp.status_code == 200
         assert st_resp.json()["status"] == "stale"
@@ -172,7 +172,7 @@ def test_failed_build_preserves_previous_active_generation_and_detects_corruptio
     with pytest.raises(IndexCorruptError):
         verify_generation_directory(gen_dir, expected_generation_id=g2.generation_id)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         corrupt_resp = client.post(
             f"/api/v1/collections/{cid}/search",
             json={"query_asset_id": aids[0]},
@@ -188,7 +188,7 @@ def test_retrieval_api_missing_ready_search_and_no_path_leaks(
     cid, aids = _ingest_three_synthetic(app_config)
     app = create_app(app_config)
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # Missing index state.
         miss = client.get(f"/api/v1/collections/{cid}/index")
         assert miss.status_code == 200

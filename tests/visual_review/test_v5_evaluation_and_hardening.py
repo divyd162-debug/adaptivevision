@@ -236,7 +236,7 @@ def test_review_ontology_snapshots_supersession_pagination_and_empty_export(
     gen_c2 = IndexBuilder(app_config, embedding_extractor=_fake_extractor).build_and_activate(c2.collection_id)
 
     app = create_app(app_config)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # 0-event export determinism & checksum.
         empty_exp = client.get(f"/api/v1/collections/{c1.collection_id}/reviews/export")
         assert empty_exp.status_code == 200

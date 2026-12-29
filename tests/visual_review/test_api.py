@@ -17,7 +17,7 @@ def test_health_and_no_wildcard_cors_and_loopback_config(
     app_config: VisualReviewAppConfig,
 ) -> None:
     app = create_app(app_config)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         resp = client.get(
             "/api/v1/healthz",
             headers={"Origin": "https://evil.example"},
@@ -44,7 +44,7 @@ def test_collection_upload_list_metadata_and_content_roundtrip(
     img_bytes = make_image_bytes("PNG", size=(30, 20), color=(90, 10, 200))
     expected_sha = hashlib.sha256(img_bytes).hexdigest()
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         c_resp = client.post(
             "/api/v1/collections",
             json={"name": "Fixture Set", "description": "synthetic only"},
@@ -101,7 +101,7 @@ def test_api_error_contracts_do_not_leak_paths(
         make_config_dict(tmp_path / "vr_api_small", max_file_bytes=120)
     )
     app = create_app(small_cfg)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # Invalid / missing collection.
         bad_c = client.get("/api/v1/collections/not-a-uuid")
         assert bad_c.status_code == 404

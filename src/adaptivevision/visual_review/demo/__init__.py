@@ -1,5 +1,5 @@
-"""Ephemeral synthetic demonstration launcher (V6)."""
+"""Ephemeral synthetic demonstration launcher (V6).
 
-from adaptivevision.visual_review.demo.cli import run_ephemeral_demo_self_test
-
-__all__ = ["run_ephemeral_demo_self_test"]
+Keep package __init__ free of eager submodule imports so
+`python -m adaptivevision.visual_review.demo.cli` emits no runpy warning.
+"""

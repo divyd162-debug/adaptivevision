@@ -25,7 +25,7 @@ def test_diagnostics_endpoint_states_and_zero_path_leakage(
 
     # 1. Worker not configured.
     app_unconf = create_app(app_config)
-    with TestClient(app_unconf) as client:
+    with TestClient(app_unconf, base_url="http://127.0.0.1") as client:
         r = client.get("/api/v1/diagnostics")
         assert r.status_code == 200
         body = r.json()
@@ -43,7 +43,7 @@ def test_diagnostics_endpoint_states_and_zero_path_leakage(
     # 2. Invalid/missing model dir reports unavailable without leaking path.
     bad_model = tmp_path / "missing_model_secret_path"
     app_bad = create_app(app_config, worker_python=_WORKER_PY, model_dir=bad_model)
-    with TestClient(app_bad) as client:
+    with TestClient(app_bad, base_url="http://127.0.0.1") as client:
         r = client.get("/api/v1/diagnostics")
         assert r.status_code == 200
         body = r.json()
@@ -55,7 +55,7 @@ def test_diagnostics_endpoint_states_and_zero_path_leakage(
     # 3. Existing local verified model checkpoint reports ready (zero weights loaded).
     if _WORKER_PY.is_file() and _LOCAL_MODEL_DIR.is_dir():
         app_ok = create_app(app_config, worker_python=_WORKER_PY, model_dir=_LOCAL_MODEL_DIR)
-        with TestClient(app_ok) as client:
+        with TestClient(app_ok, base_url="http://127.0.0.1") as client:
             r = client.get("/api/v1/diagnostics")
             assert r.status_code == 200
             body = r.json()
@@ -142,7 +142,7 @@ def test_authoritative_history_is_current_across_pagination_beyond_200_reviews(
     ).event
 
     app = create_app(app_config)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # Total current pairs = 205; total immutable events = 207.
         p_cur_tail = client.get(f"/api/v1/collections/{c1.collection_id}/reviews?limit=50&offset=200")
         assert p_cur_tail.status_code == 200

@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.5 (V6-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V6_DEMO_AND_SETUP_GUIDE.md`](V6_DEMO_AND_SETUP_GUIDE.md))
+**Version:** 0.6 (V7-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V7_SECURITY_AND_RELEASE_READINESS.md`](V7_SECURITY_AND_RELEASE_READINESS.md))
 
-**Status:** Ordered implementation plan. `V0`–`V6` are complete (local commits only, not pushed); **`V7` has NOT started** and requires a separate gate.
+**Status:** Ordered implementation plan. `V0`–`V7` (local-only) are complete (local commits only, not pushed); **remote deployment / public release has NOT started** and requires a separate owner gate.
 
 ## 1. Track separation
 
@@ -32,9 +32,12 @@ V5 Evaluation harness + dataset suitability + hardening + SBOM [DONE — 0f9a17b
 V5.1 Metric semantics + >200-review pair lookup hardening [DONE — dbf4774]
           │
           ▼
-V6 Local packaging / ephemeral synthetic demo / setup guide [DONE — 73 V2–V6 + 53 S1 + 9 UI tests passing]
+V6 Local packaging / ephemeral synthetic demo / setup guide [DONE — 2dee14d]
           │
-          └── Separate gate: V7 remote deployment / public release [NOT STARTED]
+          ▼
+V7 Local security hardening / browser E2E / release readiness [DONE — 76 V2–V7 + 53 S1 + 9 UI + 1 E2E passing]
+          │
+          └── Separate gate: remote deployment / public release [NOT STARTED]
 ```
 
 ## 3. Milestones and exit criteria
@@ -107,9 +110,13 @@ V6 Local packaging / ephemeral synthetic demo / setup guide [DONE — 73 V2–V6
 
 **Exit criteria:** fresh local environment setup documented and tested; app binds loopback by default; no proprietary or unlicensed images/weights included; clear demo limitations; dependency and artifact manifests current.
 
-### V7 — Remote deployment / public release (separate owner gate)
+### V7 — Local security hardening, browser E2E & release readiness (completed on commit; local-only)
 
-Requires explicit review of authentication, authorization, network exposure, upload isolation, TLS, secrets, CORS/CSRF, rate limits, backups, data retention, object storage, data residency, operational costs, licensing and user consent. No automatic start after V6.
+**Outcome:** Implemented loopback `Host`-header DNS-rebinding allowlist (`127.0.0.1`, `::1`, `localhost`), mutating-request `Origin` CSRF rejection, defensive HTTP headers (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `CORP`, `COOP`, `Cache-Control: no-store` on diagnostics), fixed the fresh-process `indexing ↔ services` circular import and `demo/__init__.py` `runpy` warning, bounded `demo.cli` `--port`/`--max-images`, added full-stack real-Chromium Playwright E2E (`@playwright/test@1.66.1`, offline CPU `DINOv2-small`, real download SHA-256 verification, zero `pageerror`/CSP violations), and documented deployment blockers + unperformed Python vulnerability scan in [`V7_SECURITY_AND_RELEASE_READINESS.md`](V7_SECURITY_AND_RELEASE_READINESS.md) (`76` V2–V7 + `53` S1 + `9` Vitest/RTL + `1` Playwright E2E passing). **Remote deployment / public release has NOT started.**
+
+### Future gate — Remote deployment / public release (separate owner gate; not started)
+
+Requires explicit review of authentication, authorization, network exposure, upload isolation, TLS, secrets, exact-origin CORS/CSRF, rate limits, backups, data retention, object storage, PostgreSQL concurrency, Python/JS vulnerability scans, data residency, operational costs, licensing and user consent. No automatic start after V7.
 
 ## 4. Global stop conditions
 

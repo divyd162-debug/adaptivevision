@@ -9,7 +9,6 @@ from typing import Any
 
 from adaptivevision.visual_review.config import VisualReviewAppConfig, discover_repo_root
 from adaptivevision.visual_review.database import DB_SCHEMA_VERSION, open_connection
-from adaptivevision.visual_review.indexing.index_builder import compute_source_manifest_digest
 from adaptivevision.visual_review.repositories import IndexRepository
 from adaptivevision.visual_review.retrieval.dinov2_client import (
     PINNED_DINOV2_REVISION,
@@ -80,6 +79,9 @@ def build_startup_diagnostics(
                 active = idx_repo.get_active_generation(cid)
                 if active is None:
                     continue
+                from adaptivevision.visual_review.indexing.index_builder import (
+                    compute_source_manifest_digest,
+                )
                 gen, _ = active
                 indexed_count += 1
                 current_assets = idx_repo.list_all_collection_asset_digests(cid)

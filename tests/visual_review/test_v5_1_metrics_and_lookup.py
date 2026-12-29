@@ -155,7 +155,7 @@ def test_targeted_pair_lookup_beyond_200_reviews(app_config: VisualReviewAppConf
     unreviewed_a, unreviewed_b = pairs[210]
 
     app = create_app(app_config)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         # Confirm target pair is NOT present in the first 200 current reviews!
         first_200 = client.get(f"/api/v1/collections/{c1.collection_id}/reviews?limit=200&offset=0")
         assert first_200.status_code == 200

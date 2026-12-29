@@ -91,7 +91,7 @@ def _populate_ephemeral_demo(
         model_dir=model_dir,
     )
 
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         col_resp = client.post(
             "/api/v1/collections",
             json={
@@ -166,7 +166,7 @@ def run_ephemeral_demo_self_test(
             max_images=max_images,
         )
         collection_id = info["collection_id"]
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://127.0.0.1") as client:
             # 1. Startup diagnostics (verify no paths leaked!).
             diag_resp = client.get("/api/v1/diagnostics")
             if diag_resp.status_code != 200:
@@ -353,6 +353,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--self-test", action="store_true")
     mode.add_argument("--serve", action="store_true")
     args = parser.parse_args(argv)
+    if args.port < 1 or args.port > 65535:
+        parser.error("--port must be between 1 and 65535")
+    if args.max_images is not None and args.max_images < 2:
+        parser.error("--max-images must be >= 2 when specified")
 
     if args.self_test:
         summary = run_ephemeral_demo_self_test(
