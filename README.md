@@ -18,7 +18,7 @@
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
-## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`–`V8` complete locally; remote deployment gated)
+## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`–`V9` complete locally; `CONDITIONAL GO` for portfolio source publication)
 
 **AdaptiveVision Visual Retrieval & Review** is a **human-in-the-loop visual retrieval and review system** — **not** an automatic physical-product identity detector, **not** a production-hosted service, and **not** the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
 
@@ -54,8 +54,9 @@ FastAPI + Pydantic v2 API (.runtime/visual-review-venv, PYTHONPATH=src)
 - **Security, privacy & known limitations:** Loopback-only (`127.0.0.1` / `::1`), `Host` allowlist, mutating `Origin` check, defensive HTTP headers (`CSP`, `DENY`, `nosniff`, `no-referrer`, `CORP`, `COOP`), sanitized diagnostics (`no-store`), zero datasets/weights/DBs in Git. `npm audit`: `0` vulnerabilities (`162` JS deps, `2026-12-30`). **Python vulnerability scan NOT performed** (no local scanner installed). **Not approved for remote hosting:** requires auth/RBAC, exact-origin CSRF tokens, TLS, PostgreSQL concurrency, containerized workers, CSP tightening, Python vuln scan, `OD-22` visibility review (`PUBLIC`, unchanged), and a valid Target C physical-unit dataset.
 - **Future work (gated, not started):** remote auth/TLS/PostgreSQL architecture, Python vulnerability audit in an isolated env, ESLint/CSP polish, and construct-appropriate Target B/C dataset acquisition.
 
-### Application-track documentation (`V0`–`V8` complete locally; `V9`/remote deployment gated)
+### Application-track documentation (`V0`–`V9` complete locally; push/publication & remote deployment gated)
 
+- [`docs/visual_retrieval/V9_RELEASE_CANDIDATE_AUDIT.md`](docs/visual_retrieval/V9_RELEASE_CANDIDATE_AUDIT.md) — release-candidate audit, commit-range privacy/security/SBOM review, fresh-worktree reproduction, and `CONDITIONAL GO` portfolio decision.
 - [`docs/visual_retrieval/V8_CI_AND_PORTFOLIO_READINESS.md`](docs/visual_retrieval/V8_CI_AND_PORTFOLIO_READINESS.md) — GitHub Actions CI jobs/triggers, test classification matrix, `verify_local.sh`, `npm audit` vs. Python scan gap, screenshot procedure, and carried-forward blockers.
 - [`docs/visual_retrieval/V8_PORTFOLIO_DEMO_SCRIPT.md`](docs/visual_retrieval/V8_PORTFOLIO_DEMO_SCRIPT.md) — 5–7 minute interviewer-facing synthetic demo walkthrough.
 - [`docs/visual_retrieval/V7_SECURITY_AND_RELEASE_READINESS.md`](docs/visual_retrieval/V7_SECURITY_AND_RELEASE_READINESS.md) — V7 security audit (`P0`–`P3`), loopback `Host`/`Origin`/CSP hardening, Playwright real-browser E2E results, and deployment blockers.
@@ -67,10 +68,10 @@ FastAPI + Pydantic v2 API (.runtime/visual-review-venv, PYTHONPATH=src)
 - [`docs/visual_retrieval/V3_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V3_IMPLEMENTATION_REPORT.md) — V3 fingerprints, offline CPU DINOv2-small worker smoke test, bit-identical blocked Top-K, `rrf_k60_v1` hybrid union, immutable `0002_index_generations.sql`, CLI builder, and `/api/v1` retrieval routes.
 - [`docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md) — V2 backend foundation, `.runtime/visual-review-venv`, SQLite schema, validation, immutable copy-only storage, and ingestion API.
 - [`docs/visual_retrieval/V1_BASELINE_AUDIT.md`](docs/visual_retrieval/V1_BASELINE_AUDIT.md) — V1 S1 reuse matrix, DINOv2-small & S3 checksum audit, fresh Mac measurements, and resolved architecture baseline.
-- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V8` milestones, exit criteria, and stop conditions (remote deployment / public release remains separately gated).
-- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-030` and open gates (does not alter `OD-01`–`OD-31`).
+- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V9` milestones, exit criteria, and stop conditions (remote deployment / public release remains separately gated).
+- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-031` and open gates (does not alter `OD-01`–`OD-31`).
 
-> **Authorization note:** `V8` covers local CI workflow authoring, reproducible verification scripts, and portfolio packaging only (no remote hosting, auth/TLS/PostgreSQL rollout, VisA/TWIN ingestion, persistent demo DB, unauthorized downloads, release tags, visibility changes under `OD-22`, pushes, or public announcement). Remote deployment / public release and `V9` have **not** started.
+> **Authorization note:** `V9` records the local release-candidate audit (`CONDITIONAL GO` for portfolio source publication pending owner push approval, `OD-22` confirmation, remote CI run verification, and Python vuln-scan disclosure). No push, release tag, visibility change, remote deployment, or `V10` work has started.
 
 ## Core research idea
 

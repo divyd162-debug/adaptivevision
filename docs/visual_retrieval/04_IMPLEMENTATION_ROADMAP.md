@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.7 (V8-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V8_CI_AND_PORTFOLIO_READINESS.md`](V8_CI_AND_PORTFOLIO_READINESS.md))
+**Version:** 0.8 (V9-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V9_RELEASE_CANDIDATE_AUDIT.md`](V9_RELEASE_CANDIDATE_AUDIT.md))
 
-**Status:** Ordered implementation plan. `V0`–`V8` (local-only) are complete (local commits only, not pushed); **remote deployment / public release and `V9` have NOT started** and require a separate owner gate.
+**Status:** Ordered implementation plan. `V0`–`V9` (local-only) are complete (local commits only, not pushed); **V9 verdict: `CONDITIONAL GO` for portfolio source publication only.** Remote deployment / public release and `V10` have **NOT** started and require a separate owner gate.
 
 ## 1. Track separation
 
@@ -38,9 +38,12 @@ V6 Local packaging / ephemeral synthetic demo / setup guide [DONE — 2dee14d]
 V7 Local security hardening / browser E2E / release readiness [DONE — b01de69]
           │
           ▼
-V8 CI workflow / reproducibility / portfolio packaging [DONE — local only; remote CI pending push]
+V8 CI workflow / reproducibility / portfolio packaging [DONE — 7a3a392]
           │
-          └── Separate gate: V9 / remote deployment / public release [NOT STARTED]
+          ▼
+V9 Release candidate audit & publication decision [DONE — CONDITIONAL GO, local only]
+          │
+          └── Separate gate: authorized push / V10 / remote deployment [NOT STARTED]
 ```
 
 ## 3. Milestones and exit criteria
@@ -121,9 +124,13 @@ V8 CI workflow / reproducibility / portfolio packaging [DONE — local only; rem
 
 **Outcome:** Added `.github/workflows/ci.yml` (`ubuntu-24.04`, full-SHA pinned actions, least-privilege `contents: read`, 4 jobs: `repo-hygiene`, `backend`, `frontend`, `browser-e2e-ci`, zero model downloads), cross-platform `scripts/check_repo_hygiene.py`, deterministic `scripts/verify_local.sh` (`--with-model-e2e` optional), model-free `apps/visual_review_web/e2e/ci_smoke.spec.ts` (`AV_E2E_NO_MODEL=1`, zero mock retrieval), refreshed `npm audit` (`0` vulnerabilities across `162` JS deps; Python scan still not performed), polished portfolio `README.md`, [`V8_CI_AND_PORTFOLIO_READINESS.md`](V8_CI_AND_PORTFOLIO_READINESS.md), and [`V8_PORTFOLIO_DEMO_SCRIPT.md`](V8_PORTFOLIO_DEMO_SCRIPT.md). **Remote GitHub Actions execution remains unverified** (local commit only; not pushed).
 
-### Future gate — V9 / Remote deployment / public release (separate owner gate; not started)
+### V9 — Release candidate audit & publication readiness decision (completed on commit; local-only)
 
-Requires explicit review of authentication, authorization, network exposure, upload isolation, TLS, secrets, exact-origin CORS/CSRF, rate limits, backups, data retention, object storage, PostgreSQL concurrency, Python/JS vulnerability scans, data residency, operational costs, licensing and user consent. No automatic start after V8.
+**Outcome:** Audited full `origin/main..HEAD` range (`10` commits, `117` paths, `0` binaries, `0` historical/S1 edits, `0` secrets/emails), verified security code invariants, classified implemented vs. local-only vs. CI vs. unsupported claims, labeled `v5_sbom_cyclonedx.json` historical (pre-Playwright), fixed stale `docs/00_DOCUMENT_MAP.md` cells, verified clean-checkout reproducibility in a detached temporary `git worktree` (`53` S1 + `75` backend + `9` UI + `1` model-free Playwright E2E + hygiene/checksums), and issued **`CONDITIONAL GO`** for portfolio source publication only ([`V9_RELEASE_CANDIDATE_AUDIT.md`](V9_RELEASE_CANDIDATE_AUDIT.md)). GitHub-hosted CI remains unverified until an authorized push; Python vuln scan remains **NOT performed**.
+
+### Future gate — Authorized push / V10 / Remote deployment / public release (separate owner gate; not started)
+
+Requires explicit owner push approval, `OD-22` visibility confirmation, remote CI verification, and (before any remote hosting) authentication, authorization, TLS, exact-origin CSRF tokens, PostgreSQL concurrency, encrypted backups, worker isolation, rate limits, Python/JS vulnerability scans, data residency, licensing and user consent. No automatic start after V9.
 
 ## 4. Global stop conditions
 
