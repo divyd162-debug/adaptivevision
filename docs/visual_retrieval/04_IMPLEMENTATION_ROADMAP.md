@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.4 (V5.1-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V5_1_CORRECTNESS_REPORT.md`](V5_1_CORRECTNESS_REPORT.md))
+**Version:** 0.5 (V6-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V6_DEMO_AND_SETUP_GUIDE.md`](V6_DEMO_AND_SETUP_GUIDE.md))
 
-**Status:** Ordered implementation plan. `V0`–`V5.1` are complete (local commits only, not pushed); **`V6` has NOT started** and requires separate authorization. Later phases retain their own gates.
+**Status:** Ordered implementation plan. `V0`–`V6` are complete (local commits only, not pushed); **`V7` has NOT started** and requires a separate gate.
 
 ## 1. Track separation
 
@@ -29,12 +29,12 @@ V4 Review workflow + React UI + append-only history + audit export [DONE — 58f
 V5 Evaluation harness + dataset suitability + hardening + SBOM [DONE — 0f9a17b]
           │
           ▼
-V5.1 Metric semantics + >200-review pair lookup hardening [DONE]
+V5.1 Metric semantics + >200-review pair lookup hardening [DONE — dbf4774]
           │
           ▼
-V6 Local packaging / portfolio demonstration [NEXT — not started]
+V6 Local packaging / ephemeral synthetic demo / setup guide [DONE — 73 V2–V6 + 53 S1 + 9 UI tests passing]
           │
-          └── Separate gate: remote deployment / public release
+          └── Separate gate: V7 remote deployment / public release [NOT STARTED]
 ```
 
 ## 3. Milestones and exit criteria
@@ -99,7 +99,9 @@ V6 Local packaging / portfolio demonstration [NEXT — not started]
 
 **Exit criteria:** full backend/frontend test suite passes; retrieval metrics only reported for eligible labelled pairs; no claim exceeds dataset construct; no secrets or datasets in Git; audit export reproducible; known limitations documented.
 
-### V6 — Local packaging and portfolio demonstration
+### V6 — Local packaging and portfolio demonstration (completed on commit)
+
+**Outcome:** Implemented ephemeral synthetic demo CLI (`adaptivevision.visual_review.demo.cli`), sanitized loopback diagnostics (`GET /api/v1/diagnostics`), authoritative SQLite `is_current` on review events (`HistoryPage.tsx` updated to remove the bounded `200`-row lookup hack), minor UI refresh/retry polish, and [`V6_DEMO_AND_SETUP_GUIDE.md`](V6_DEMO_AND_SETUP_GUIDE.md). End-to-end 40-image `--self-test` passed with offline CPU `DINOv2-small`, zero leaked paths, and automatic temp cleanup (`73` V2–V6 + `53` S1 + `9` Vitest/RTL tests passing). `V7` has **not** started.
 
 **Scope:** one-command local startup, sample synthetic fixture, demo workflow, screenshots/gif if prepared from local UI, architecture/readme polish, reproducible setup guide.
 

@@ -80,6 +80,14 @@ export function CollectionPage() {
           <p>{collection?.description || "No description recorded for this collection."}</p>
         </div>
         <div className="btn-row">
+          <button
+            className="btn"
+            type="button"
+            disabled={loading}
+            onClick={() => void loadData(offset)}
+          >
+            Refresh
+          </button>
           <Link className="btn btn-primary" to={`/collections/${encodedId}/upload`}>
             Upload images
           </Link>

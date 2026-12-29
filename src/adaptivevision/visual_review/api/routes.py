@@ -20,6 +20,7 @@ from adaptivevision.visual_review.services import (
     RetrievalService,
     ReviewService,
     SearchResult,
+    build_startup_diagnostics,
 )
 from adaptivevision.visual_review.validation import CANONICAL_EXTENSIONS
 
@@ -128,6 +129,17 @@ def healthz(request: Request) -> HealthResponse:
         config_schema_version=cfg.config_schema_version,
         bind_host=cfg.bind_host,
         bind_port=cfg.bind_port,
+    )
+
+
+@router.get("/diagnostics")
+def diagnostics(request: Request) -> dict[str, object]:
+    """Sanitized loopback readiness diagnostics (never returns paths or env values)."""
+    cfg: VisualReviewAppConfig = request.app.state.config
+    return build_startup_diagnostics(
+        cfg,
+        worker_python=getattr(request.app.state, "worker_python", None),
+        model_dir=getattr(request.app.state, "model_dir", None),
     )
 
 
@@ -452,6 +464,7 @@ class ReviewEventResponse(BaseModel):
     schema_version: str
     created_at: str
     replayed: bool = False
+    is_current: bool | None = None
 
 
 class PairReviewResponse(BaseModel):
@@ -475,13 +488,17 @@ class ReviewListResponse(BaseModel):
 
 
 def _to_review_response(
-    event: ReviewEventRecord, *, replayed: bool = False
+    event: ReviewEventRecord,
+    *,
+    replayed: bool = False,
+    is_current: bool | None = None,
 ) -> ReviewEventResponse:
     snapshot_obj = (
         None
         if event.retrieval_snapshot_json is None
         else json.loads(event.retrieval_snapshot_json)
     )
+    resolved_current = event.is_current if is_current is None else is_current
     return ReviewEventResponse(
         event_id=event.event_id,
         collection_id=event.collection_id,
@@ -505,6 +522,7 @@ def _to_review_response(
         schema_version=event.schema_version,
         created_at=event.created_at,
         replayed=replayed,
+        is_current=resolved_current,
     )
 
 
@@ -540,7 +558,11 @@ def submit_review(
     )
     if res.replayed:
         response.status_code = status.HTTP_200_OK
-    return _to_review_response(res.event, replayed=res.replayed)
+    return _to_review_response(
+        res.event,
+        replayed=res.replayed,
+        is_current=None if res.replayed else True,
+    )
 
 
 @router.get("/reviews/pairs/{pair_key}", response_model=PairReviewResponse)

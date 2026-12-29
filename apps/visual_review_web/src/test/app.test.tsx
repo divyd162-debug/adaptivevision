@@ -433,11 +433,11 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
       if (url.includes(`/collections/${COL_ID}/review-events?`)) {
         return jsonResponse({
           items: [
-            makeReviewEvent({ event_id: EVENT_2, supersedes_event_id: EVENT_1 }),
-            makeReviewEvent({ event_id: EVENT_1 }),
+            makeReviewEvent({ event_id: EVENT_2, supersedes_event_id: EVENT_1, is_current: true }),
+            makeReviewEvent({ event_id: EVENT_1, is_current: false }),
           ],
           total: 2,
-          limit: 1,
+          limit: 25,
           offset: 0,
         });
       }
@@ -682,5 +682,45 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
     await user.click(screen.getByRole("button", { name: /Record correction \(supersedes current\)/i }));
     expect(screen.getByText(/Recording a superseding correction/i)).toBeInTheDocument();
     expect(screen.getByText(EVENT_1)).toBeInTheDocument();
+  });
+
+  it("renders authoritative CURRENT/SUPERSEDED status on HistoryPage past 200 pairs without extra list lookup", async () => {
+    const user = userEvent.setup();
+    const listCurrentUrls: string[] = [];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes(`/collections/${COL_ID}/reviews?`)) {
+        listCurrentUrls.push(url);
+        return jsonResponse({
+          items: [makeReviewEvent({ event_id: EVENT_2, is_current: true })],
+          total: 205,
+          limit: 25,
+          offset: 0,
+        });
+      }
+      if (url.includes(`/collections/${COL_ID}/review-events?`)) {
+        return jsonResponse({
+          items: [
+            makeReviewEvent({ event_id: EVENT_2, supersedes_event_id: EVENT_1, is_current: true }),
+            makeReviewEvent({ event_id: EVENT_1, is_current: false }),
+          ],
+          total: 207,
+          limit: 25,
+          offset: 0,
+        });
+      }
+      return jsonResponse({ error: { code: "NOT_FOUND", message: "not found" } }, 404);
+    });
+
+    renderAt(`/collections/${COL_ID}/history`);
+    await screen.findByText(/All immutable events \(207\)/);
+    // Must NEVER request limit=200 current lookup scan.
+    expect(listCurrentUrls.every((u) => !u.includes("limit=200"))).toBe(true);
+
+    await user.click(screen.getByRole("tab", { name: /All immutable events \(207\)/ }));
+    expect(await screen.findByText("CURRENT")).toBeInTheDocument();
+    expect(screen.getByText("SUPERSEDED")).toBeInTheDocument();
+    expect(screen.queryByText("HISTORICAL")).not.toBeInTheDocument();
   });
 });

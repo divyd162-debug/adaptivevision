@@ -211,6 +211,7 @@ export interface ReviewEventResponse {
   schema_version: string;
   created_at: string;
   replayed: boolean;
+  is_current?: boolean | null;
 }
 
 export interface PairReviewResponse {

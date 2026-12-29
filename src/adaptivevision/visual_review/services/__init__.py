@@ -6,6 +6,10 @@ from adaptivevision.visual_review.services.audit_export_service import (
     AuditExportService,
 )
 from adaptivevision.visual_review.services.collection_service import CollectionService
+from adaptivevision.visual_review.services.diagnostics import (
+    APP_VERSION,
+    build_startup_diagnostics,
+)
 from adaptivevision.visual_review.services.ingestion_service import (
     AssetWithDuplicateInfo,
     IngestionService,
@@ -23,9 +27,11 @@ from adaptivevision.visual_review.services.review_service import (
 
 __all__ = [
     "EXPORT_SCHEMA_VERSION",
+    "APP_VERSION",
     "AssetWithDuplicateInfo",
     "AuditExportBundle",
     "AuditExportService",
+    "build_startup_diagnostics",
     "CollectionService",
     "IndexStatusResult",
     "IngestionService",

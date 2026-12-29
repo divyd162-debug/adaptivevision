@@ -17,6 +17,7 @@ from adaptivevision.visual_review.config import VisualReviewAppConfig
 from adaptivevision.visual_review.database import initialize_database
 from adaptivevision.visual_review.errors import VisualReviewError
 from adaptivevision.visual_review.services import (
+    APP_VERSION,
     AuditExportService,
     CollectionService,
     IngestionService,
@@ -35,6 +36,8 @@ def create_app(
     config: VisualReviewAppConfig,
     *,
     spa_dist_dir: Path | None = None,
+    worker_python: Path | None = None,
+    model_dir: Path | None = None,
 ) -> FastAPI:
     """Create a configured loopback-only FastAPI app with no wildcard CORS.
 
@@ -52,11 +55,13 @@ def create_app(
         app.state.retrieval_service = RetrievalService(config)
         app.state.review_service = ReviewService(config)
         app.state.audit_export_service = AuditExportService(config)
+        app.state.worker_python = worker_python
+        app.state.model_dir = model_dir
         yield
 
     app = FastAPI(
         title="AdaptiveVision Visual Retrieval & Review API",
-        version="0.4.0",
+        version=APP_VERSION,
         lifespan=lifespan,
     )
     app.state.config = config
@@ -65,6 +70,8 @@ def create_app(
     app.state.retrieval_service = RetrievalService(config)
     app.state.review_service = ReviewService(config)
     app.state.audit_export_service = AuditExportService(config)
+    app.state.worker_python = worker_python
+    app.state.model_dir = model_dir
 
     @app.exception_handler(VisualReviewError)
     async def _handle_domain_error(

@@ -223,7 +223,8 @@ export function ComparePage() {
           <p>
             Inspect two images side-by-side and record an immutable{" "}
             <code>VR-ADR-018</code> human review assertion. Prior reviews are never
-            overwritten or deleted.
+            overwritten or deleted, and benchmark/source-group metadata never auto-fills
+            review decisions.
           </p>
         </div>
         <div className="btn-row">

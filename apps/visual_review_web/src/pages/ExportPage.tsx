@@ -101,9 +101,19 @@ export function ExportPage() {
             environment metadata.
           </p>
         </div>
-        <Link className="btn" to={`/collections/${encodedId}/history`}>
-          View history
-        </Link>
+        <div className="btn-row">
+          <button
+            className="btn"
+            type="button"
+            disabled={loadingCounts}
+            onClick={() => void loadCounts()}
+          >
+            Refresh counts
+          </button>
+          <Link className="btn" to={`/collections/${encodedId}/history`}>
+            View history
+          </Link>
+        </div>
       </div>
 
       {countError ? (

@@ -20,7 +20,6 @@ export function HistoryPage() {
 
   const [tab, setTab] = useState<"current" | "events">("current");
   const [currentItems, setCurrentItems] = useState<ReviewEventResponse[]>([]);
-  const [currentIds, setCurrentIds] = useState<Set<string>>(new Set());
   const [currentTotal, setCurrentTotal] = useState(0);
   const [currentOffset, setCurrentOffset] = useState(0);
 
@@ -58,14 +57,12 @@ export function HistoryPage() {
       setLoading(true);
       setError(null);
       try {
-        const [cur, evs, curIndex] = await Promise.all([
+        const [cur, evs] = await Promise.all([
           apiClient.listCurrentReviews(collectionId, PAGE_SIZE, currentOffset, signal),
           apiClient.listReviewEvents(collectionId, PAGE_SIZE, eventOffset, signal),
-          apiClient.listCurrentReviews(collectionId, 200, 0, signal),
         ]);
         setCurrentItems(cur.items);
         setCurrentTotal(cur.total);
-        setCurrentIds(new Set(curIndex.items.map((e) => e.event_id)));
         setEventItems(evs.items);
         setEventTotal(evs.total);
       } catch (err) {
@@ -235,7 +232,6 @@ export function HistoryPage() {
   const activeTotal = tab === "current" ? currentTotal : eventTotal;
   const activeOffset = tab === "current" ? currentOffset : eventOffset;
   const setActiveOffset = tab === "current" ? setCurrentOffset : setEventOffset;
-  const currentLookupComplete = currentTotal <= 200;
 
   return (
     <div>
@@ -255,9 +251,19 @@ export function HistoryPage() {
             without modifying or deleting historical records.
           </p>
         </div>
-        <Link className="btn" to={`/collections/${encodedId}/export`}>
-          Audit export
-        </Link>
+        <div className="btn-row">
+          <button
+            className="btn"
+            type="button"
+            disabled={loading}
+            onClick={() => void loadCollectionHistory()}
+          >
+            Refresh
+          </button>
+          <Link className="btn" to={`/collections/${encodedId}/export`}>
+            Audit export
+          </Link>
+        </div>
       </div>
 
       {error ? (
@@ -318,10 +324,10 @@ export function HistoryPage() {
                 </thead>
                 <tbody>
                   {activeRows.map((ev) => {
-                    const isCurrent = tab === "current" || currentIds.has(ev.event_id);
+                    const isCurrent = tab === "current" || ev.is_current === true;
                     const stateLabel = isCurrent
                       ? "CURRENT"
-                      : currentLookupComplete
+                      : ev.is_current === false
                         ? "SUPERSEDED"
                         : "HISTORICAL";
                     const derived = deriveDisplayLabels(ev);

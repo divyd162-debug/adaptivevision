@@ -174,6 +174,7 @@ class ReviewEventRecord:
     request_payload_digest: str
     schema_version: str
     created_at: str
+    is_current: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -220,6 +221,11 @@ def _row_to_event(row: sqlite3.Row) -> ReviewEventRecord:
         request_payload_digest=str(row["request_payload_digest"]),
         schema_version=str(row["schema_version"]),
         created_at=str(row["created_at"]),
+        is_current=(
+            bool(row["is_current"])
+            if "is_current" in row.keys() and row["is_current"] is not None
+            else None
+        ),
     )
 
 
@@ -337,9 +343,13 @@ class ReviewRepository:
         try:
             rows = self._conn.execute(
                 """
-                SELECT * FROM review_events
-                WHERE pair_key = ?
-                ORDER BY created_at DESC, event_id DESC
+                SELECT
+                    e.*,
+                    CASE WHEN c.current_event_id = e.event_id THEN 1 ELSE 0 END AS is_current
+                FROM review_events e
+                LEFT JOIN review_pair_current c ON c.pair_key = e.pair_key
+                WHERE e.pair_key = ?
+                ORDER BY e.created_at DESC, e.event_id DESC
                 """,
                 (pair_key,),
             ).fetchall()
@@ -358,7 +368,7 @@ class ReviewRepository:
             total = int(total_row[0]) if total_row is not None else 0
             rows = self._conn.execute(
                 """
-                SELECT e.*
+                SELECT e.*, 1 AS is_current
                 FROM review_pair_current c
                 JOIN review_events e ON e.event_id = c.current_event_id
                 WHERE c.collection_id = ?
@@ -382,9 +392,13 @@ class ReviewRepository:
             total = int(total_row[0]) if total_row is not None else 0
             rows = self._conn.execute(
                 """
-                SELECT * FROM review_events
-                WHERE collection_id = ?
-                ORDER BY created_at DESC, event_id DESC
+                SELECT
+                    e.*,
+                    CASE WHEN c.current_event_id = e.event_id THEN 1 ELSE 0 END AS is_current
+                FROM review_events e
+                LEFT JOIN review_pair_current c ON c.pair_key = e.pair_key
+                WHERE e.collection_id = ?
+                ORDER BY e.created_at DESC, e.event_id DESC
                 LIMIT ? OFFSET ?
                 """,
                 (collection_id, limit, offset),

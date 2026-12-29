@@ -1,6 +1,6 @@
 # Document Map and Authority Rules
 
-**Status (29 December 2026 — Option B Closeout `P8.6` / `OD-31`):** Active documentation index. **`S0`–`S3`** remain preserved (`protocol-v0.9-pre-data` signed annotated tag, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`, **unchanged**; local ED25519 SSH verified, GitHub API `unknown_key`). Option B research **`P8.2`–`P8.5.1`** is complete (`P8.4` and `P8.5.1` both **`PASS WITH CAVEATS`**) and **`P8.6`** closes out documentation governance (`OD-31` addendum). **VisA physical-instance identity evaluation was NOT completed.** **Original `S4`–`S14` PatchCore research remains PAUSED** (`OD-26`, `OD-29`, `OD-30` preserved unmodified). Software implementation is a separate future track. **Active separate application track (`V0`–`V5` complete; `V6` not started):** [`docs/visual_retrieval/`](visual_retrieval/00_PRODUCT_SPECIFICATION.md) holds the *AdaptiveVision Visual Retrieval & Review* specifications and [`V1_BASELINE_AUDIT.md`](visual_retrieval/V1_BASELINE_AUDIT.md)–[`V5_IMPLEMENTATION_REPORT.md`](visual_retrieval/V5_IMPLEMENTATION_REPORT.md) (not the resumed PatchCore experiment; `V6` requires separate authorization).
+**Status (29 December 2026 — Option B Closeout `P8.6` / `OD-31`):** Active documentation index. **`S0`–`S3`** remain preserved (`protocol-v0.9-pre-data` signed annotated tag, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`, **unchanged**; local ED25519 SSH verified, GitHub API `unknown_key`). Option B research **`P8.2`–`P8.5.1`** is complete (`P8.4` and `P8.5.1` both **`PASS WITH CAVEATS`**) and **`P8.6`** closes out documentation governance (`OD-31` addendum). **VisA physical-instance identity evaluation was NOT completed.** **Original `S4`–`S14` PatchCore research remains PAUSED** (`OD-26`, `OD-29`, `OD-30` preserved unmodified). Software implementation is a separate future track. **Active separate application track (`V0`–`V6` complete; `V7` not started):** [`docs/visual_retrieval/`](visual_retrieval/00_PRODUCT_SPECIFICATION.md) holds the *AdaptiveVision Visual Retrieval & Review* specifications and [`V1_BASELINE_AUDIT.md`](visual_retrieval/V1_BASELINE_AUDIT.md)–[`V6_DEMO_AND_SETUP_GUIDE.md`](visual_retrieval/V6_DEMO_AND_SETUP_GUIDE.md) (not the resumed PatchCore experiment; `V7` remote/public deployment requires a separate gate).
 
 ## Reading order
 
@@ -30,9 +30,9 @@
 | 21 | [`prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) | Historical publication prompt (audit record only) | COMPLETED — DO NOT RUN AGAIN (commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`) |
 | 22 | [`planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md`](planning/DRAFT_INTEGRATED_MASTER_PLAN_REVIEW.md) | Historical planning/audit artifact capturing the pre-S0 integrated review and 19-gap audit | **HISTORICAL PLANNING/AUDIT ARTIFACT** — superseded as operational guidance by the canonical documents above; **not** an alternative source of truth |
 
-## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`–`V5` complete; `V6` not started)
+## Separate application track — AdaptiveVision Visual Retrieval & Review (`V0`–`V6` complete; `V7` not started)
 
-`V0` (`7a1a646`), `V1` (`72382e0`), `V2` (`c45a113`), `V3` (`035a486`), `V4` (`58fb928`), and `V5` (synthetic retrieval benchmark, dataset suitability & leakage record, regression hardening, CycloneDX 1.5 SBOM) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed. `V6` has **not** started.
+`V0` (`7a1a646`), `V1` (`72382e0`), `V2` (`c45a113`), `V3` (`035a486`), `V4` (`58fb928`), `V5` (`0f9a17b`), `V5.1` (`dbf4774`), and `V6` (ephemeral synthetic demo launcher, sanitized `/api/v1/diagnostics`, authoritative `is_current` history status, and setup/portfolio guide) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed. `V7` has **not** started.
 
 | Order | Document | Purpose | Authority / status |
 |---:|---|---|---|
@@ -49,7 +49,8 @@
 | V4.1 | [`visual_retrieval/V4_IMPLEMENTATION_REPORT.md`](visual_retrieval/V4_IMPLEMENTATION_REPORT.md) | `VR-ADR-018`, `0003_pairwise_reviews.sql`, supersession/idempotency APIs, JSONL export, and React/TS/Vite frontend | **V4 complete** |
 | V5.1 | [`visual_retrieval/V5_IMPLEMENTATION_REPORT.md`](visual_retrieval/V5_IMPLEMENTATION_REPORT.md) | P1 CLI fix, deterministic synthetic benchmark (`synthetic_retrieval_bench_v1`), regression hardening, SBOM/license audit | **V5 complete** (local commit; not pushed) |
 | V5.2 | [`visual_retrieval/V5_DATASET_SUITABILITY_AND_LEAKAGE.md`](visual_retrieval/V5_DATASET_SUITABILITY_AND_LEAKAGE.md) | Target A/B/C dataset suitability matrix and leakage safeguards | **V5 decision record** |
-| V5.3 | [`visual_retrieval/V5_1_CORRECTNESS_REPORT.md`](visual_retrieval/V5_1_CORRECTNESS_REPORT.md) | Conventional `MRR@10`, recall/coverage/distance stats (`v5_1_benchmark_results.json`), and >200-review targeted pair lookup | **V5.1 complete** (local commit; not pushed) |
+| V5.3 | [`visual_retrieval/V5_1_CORRECTNESS_REPORT.md`](visual_retrieval/V5_1_CORRECTNESS_REPORT.md) | Conventional `MRR@10`, recall/coverage/distance stats (`v5_1_benchmark_results.json`), and >200-review targeted pair lookup | **V5.1 complete** (`dbf4774`) |
+| V6.1 | [`visual_retrieval/V6_DEMO_AND_SETUP_GUIDE.md`](visual_retrieval/V6_DEMO_AND_SETUP_GUIDE.md) | Fresh-checkout setup, ephemeral synthetic demo launcher (`demo.cli`), startup diagnostics, and portfolio summary | **V6 complete** (local commit; not pushed) |
 
 ## Status vocabulary
 
