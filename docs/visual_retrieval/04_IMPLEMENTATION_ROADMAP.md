@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.3 (V5-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md))
+**Version:** 0.4 (V5.1-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V5_1_CORRECTNESS_REPORT.md`](V5_1_CORRECTNESS_REPORT.md))
 
-**Status:** Ordered implementation plan. `V0`–`V5` are complete (local commits only, not pushed); **`V6` has NOT started** and requires separate authorization. Later phases retain their own gates.
+**Status:** Ordered implementation plan. `V0`–`V5.1` are complete (local commits only, not pushed); **`V6` has NOT started** and requires separate authorization. Later phases retain their own gates.
 
 ## 1. Track separation
 
@@ -26,7 +26,10 @@ V3 Retrieval engine + offline DINOv2 worker + immutable indexes [DONE — 035a48
 V4 Review workflow + React UI + append-only history + audit export [DONE — 58fb928]
           │
           ▼
-V5 Evaluation harness + dataset suitability + hardening + SBOM [DONE — 67 V2–V5 + 53 S1 + 7 UI tests passing]
+V5 Evaluation harness + dataset suitability + hardening + SBOM [DONE — 0f9a17b]
+          │
+          ▼
+V5.1 Metric semantics + >200-review pair lookup hardening [DONE]
           │
           ▼
 V6 Local packaging / portfolio demonstration [NEXT — not started]

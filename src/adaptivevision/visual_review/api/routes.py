@@ -557,6 +557,29 @@ def get_pair_review(pair_key: str, request: Request) -> PairReviewResponse:
     )
 
 
+@router.get("/collections/{collection_id}/reviews/lookup", response_model=PairReviewResponse)
+def lookup_collection_pair_review(
+    collection_id: str,
+    request: Request,
+    asset_id_1: str = Query(min_length=1, max_length=64),
+    asset_id_2: str = Query(min_length=1, max_length=64),
+) -> PairReviewResponse:
+    service: ReviewService = request.app.state.review_service
+    detail = service.lookup_pair_review_by_assets(
+        collection_id=collection_id,
+        asset_id_1=asset_id_1,
+        asset_id_2=asset_id_2,
+    )
+    return PairReviewResponse(
+        pair_key=detail.pair_key,
+        collection_id=detail.collection_id,
+        asset_id_a=detail.asset_id_a,
+        asset_id_b=detail.asset_id_b,
+        current_event=_to_review_response(detail.current_event),
+        history=[_to_review_response(e) for e in detail.history],
+    )
+
+
 @router.get("/collections/{collection_id}/reviews", response_model=ReviewListResponse)
 def list_collection_reviews(
     collection_id: str,

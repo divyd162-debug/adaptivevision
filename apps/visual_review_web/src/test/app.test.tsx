@@ -303,12 +303,17 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
       }
       if (url.endsWith(`/assets/${ASSET_A}`)) return jsonResponse(makeAsset(ASSET_A, "left.png"));
       if (url.endsWith(`/assets/${ASSET_B}`)) return jsonResponse(makeAsset(ASSET_B, "right.png"));
-      if (url.includes(`/collections/${COL_ID}/reviews?`)) {
+      if (url.includes(`/collections/${COL_ID}/reviews/lookup?`)) {
+        if (!current) {
+          return jsonResponse({ error: { code: "REVIEW_NOT_FOUND", message: "no review found for pair" } }, 404);
+        }
         return jsonResponse({
-          items: current ? [current] : [],
-          total: current ? 1 : 0,
-          limit: 200,
-          offset: 0,
+          pair_key: PAIR_KEY,
+          collection_id: COL_ID,
+          asset_id_a: ASSET_A,
+          asset_id_b: ASSET_B,
+          current_event: current,
+          history,
         });
       }
       if (url.endsWith(`/reviews/pairs/${PAIR_KEY}`) && current) {
@@ -555,8 +560,11 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
       }
       if (url.endsWith(`/assets/${ASSET_A}`)) return jsonResponse(makeAsset(ASSET_A, "left.png"));
       if (url.endsWith(`/assets/${ASSET_B}`)) return jsonResponse(makeAsset(ASSET_B, "right.png"));
+      if (url.includes(`/collections/${COL_ID}/reviews/lookup?`)) {
+        return jsonResponse({ error: { code: "REVIEW_NOT_FOUND", message: "no review found for pair" } }, 404);
+      }
       if (url.includes(`/collections/${COL_ID}/reviews?`)) {
-        return jsonResponse({ items: [], total: 0, limit: 200, offset: 0 });
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 });
       }
       if (url.includes(`/collections/${COL_ID}/review-events?`)) {
         return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 });
@@ -622,5 +630,57 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
     // Unknown route fallback.
     renderAt("/nonexistent-route");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  });
+
+  it("loads existing review via targeted lookup (never capped listCurrentReviews) and enables supersession", async () => {
+    const user = userEvent.setup();
+    const listSpy = vi.fn();
+    let lookupCalled = false;
+    const existing = makeReviewEvent({
+      event_id: EVENT_1,
+      physical_unit_relationship: "different",
+      product_model_relationship: "same",
+      visual_relationship: "similar",
+      rationale: "Existing review beyond 200 pairs",
+    });
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/assets?limit=200")) {
+        return jsonResponse({
+          items: [makeAsset(ASSET_A, "left.png"), makeAsset(ASSET_B, "right.png")],
+          total: 2,
+          limit: 200,
+          offset: 0,
+        });
+      }
+      if (url.endsWith(`/assets/${ASSET_A}`)) return jsonResponse(makeAsset(ASSET_A, "left.png"));
+      if (url.endsWith(`/assets/${ASSET_B}`)) return jsonResponse(makeAsset(ASSET_B, "right.png"));
+      if (url.includes(`/collections/${COL_ID}/reviews?`)) {
+        listSpy(url);
+        return jsonResponse({ items: [], total: 205, limit: 200, offset: 0 });
+      }
+      if (url.includes(`/collections/${COL_ID}/reviews/lookup?`)) {
+        lookupCalled = true;
+        return jsonResponse({
+          pair_key: PAIR_KEY,
+          collection_id: COL_ID,
+          asset_id_a: ASSET_A,
+          asset_id_b: ASSET_B,
+          current_event: existing,
+          history: [existing],
+        });
+      }
+      return jsonResponse({ error: { code: "NOT_FOUND", message: "not found" } }, 404);
+    });
+
+    renderAt(`/collections/${COL_ID}/compare?query=${ASSET_A}&candidate=${ASSET_B}`);
+    expect((await screen.findAllByText("Existing review beyond 200 pairs")).length).toBeGreaterThanOrEqual(1);
+    expect(lookupCalled).toBe(true);
+    expect(listSpy).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Record correction \(supersedes current\)/i }));
+    expect(screen.getByText(/Recording a superseding correction/i)).toBeInTheDocument();
+    expect(screen.getByText(EVENT_1)).toBeInTheDocument();
   });
 });

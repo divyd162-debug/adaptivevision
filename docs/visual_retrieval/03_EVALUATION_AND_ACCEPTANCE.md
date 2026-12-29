@@ -1,6 +1,6 @@
 # Evaluation & Acceptance — Visual Retrieval & Review
 
-**Version:** 0.3 (V5-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md), [`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md))
+**Version:** 0.4 (V5.1-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md), [`V5_1_CORRECTNESS_REPORT.md`](V5_1_CORRECTNESS_REPORT.md))
 
 **Status:** Evaluation harness and dataset-suitability baseline implemented. `V2`–`V5` deterministic synthetic backend tests (`67` tests in `tests/visual_review/`, plus repeatable `synthetic_retrieval_bench_v1` 40-image offline DINOv2-small CPU benchmark), S1 regression tests (`53` tests), and `apps/visual_review_web/` Vitest/RTL tests (`7` suites) are passing as of [`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md). See [`V5_DATASET_SUITABILITY_AND_LEAKAGE.md`](V5_DATASET_SUITABILITY_AND_LEAKAGE.md) for Target A/B/C eligibility. No real dataset evaluation, VisA/TWIN ingestion, or identity-accuracy claim is authorized here.
 

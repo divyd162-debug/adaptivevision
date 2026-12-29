@@ -47,6 +47,8 @@ Implemented in `src/adaptivevision/visual_review/evaluation/{synthetic_fixtures,
   - Run 1 & Run 2 `deterministic_output_sha256`: **`a8f9567caa94aa87aa5c4804b4a9183c1e5179594e6adcc627711c02ede93f2a`** (exact match).
   - Nondeterministic telemetry (excluded from digest): Run 1 `5.5883s` (`peak_rss=431,734,784 B`), Run 2 `4.4426s` (`peak_rss=447,053,824 B`), `macOS-26.6.2-arm64-arm-64bit`, Python `3.12.16`.
 
+> **V5.1 addendum (29 December 2026):** See [`V5_1_CORRECTNESS_REPORT.md`](V5_1_CORRECTNESS_REPORT.md) and [`v5_1_benchmark_results.json`](v5_1_benchmark_results.json) for the clarified `synthetic_retrieval_bench_v1_1` schema (strict top-10 `mrr_at_10`, separate `conditional_mrr_at_10`, `query_hit_rate_at_10`, `pair_recall_coverage_in_returned_set`, non-missing `returned_score_or_distance_stats`, and `Distractor@5/10` label replacing the ambiguous `Dist@5/10` abbreviation below). This file and `v5_benchmark_results.json` are retained unchanged as the historical V5 record.
+
 ### Scope A — All same-digital-source-group variants (`28` relevant pairs, `7`/query)
 
 | Channel | Recall@1 | Recall@5 | Recall@10 | MRR | Mean cand. size | Coverage | Distractor@5 | Distractor@10 |

@@ -60,8 +60,41 @@ from adaptivevision.visual_review.retrieval.hybrid import (
     merge_hybrid_candidates,
 )
 
-BENCHMARK_PROTOCOL_VERSION = "synthetic_retrieval_bench_v1"
+BENCHMARK_PROTOCOL_VERSION = "synthetic_retrieval_bench_v1_1"
 DEFAULT_BENCHMARK_SEED = DEFAULT_SEED
+
+
+def _summarize_non_missing_values(
+    values: Sequence[float | int | None],
+    *,
+    unit: str,
+    direction: str,
+    scope: str,
+) -> dict[str, Any]:
+    """Summarize non-missing scores/distances without imputing zeros for missing values."""
+    present = [float(v) for v in values if v is not None]
+    missing_count = len(values) - len(present)
+    if not present:
+        return {
+            "unit": unit,
+            "direction": direction,
+            "aggregation_scope": scope,
+            "present_count": 0,
+            "missing_count": missing_count,
+            "mean": None,
+            "min": None,
+            "max": None,
+        }
+    return {
+        "unit": unit,
+        "direction": direction,
+        "aggregation_scope": scope,
+        "present_count": len(present),
+        "missing_count": missing_count,
+        "mean": round(sum(present) / len(present), 6),
+        "min": round(min(present), 6),
+        "max": round(max(present), 6),
+    }
 
 
 def _score_ranked_list(
@@ -71,19 +104,34 @@ def _score_ranked_list(
     relevant_by_query: dict[str, set[str]],
     distractor_ids: set[str],
     ks: Sequence[int] = (1, 5, 10),
+    top_k_mrr: int = 10,
+    returned_metric_values: Sequence[float | int | None] | None = None,
+    metric_unit: str | None = None,
+    metric_direction: str | None = None,
 ) -> dict[str, Any]:
-    """Compute deterministic retrieval metrics for same-digital-source-group relevance."""
+    """Compute deterministic retrieval metrics for same-digital-source-group relevance.
+
+    Conventional MRR@10 averages reciprocal rank (1/rank for first relevant result in
+    ranked[:10], else 0.0) across ALL evaluated queries, including misses.
+    conditional_mrr_at_10 averages reciprocal rank strictly over hitting queries only
+    (None when no query has a relevant result in top 10).
+    """
     recall_sums: dict[int, float] = {k: 0.0 for k in ks}
-    mrr_sum = 0.0
+    mrr_at_10_sum = 0.0
+    hit_rr_values: list[float] = []
+    hit_queries_at_10 = 0
     cand_sizes: list[int] = []
     total_relevant = 0
     total_covered = 0
     distractor_hits_at_5 = 0
     distractor_hits_at_10 = 0
+    single_target_all = True
 
     for qid in query_ids:
         ranked = ranked_by_query[qid]
         rel = relevant_by_query[qid]
+        if len(rel) != 1:
+            single_target_all = False
         cand_sizes.append(len(ranked))
         total_relevant += len(rel)
         total_covered += sum(1 for cid in ranked if cid in rel)
@@ -93,12 +141,15 @@ def _score_ranked_list(
             hits = sum(1 for cid in top_k if cid in rel)
             recall_sums[k] += (hits / len(rel)) if rel else 0.0
 
-        rr = 0.0
-        for rank_idx, cid in enumerate(ranked, start=1):
+        rr_at_10 = 0.0
+        for rank_idx, cid in enumerate(ranked[:top_k_mrr], start=1):
             if cid in rel:
-                rr = 1.0 / rank_idx
+                rr_at_10 = 1.0 / rank_idx
                 break
-        mrr_sum += rr
+        mrr_at_10_sum += rr_at_10
+        if rr_at_10 > 0.0:
+            hit_queries_at_10 += 1
+            hit_rr_values.append(rr_at_10)
 
         if any(cid in distractor_ids for cid in ranked[:5]):
             distractor_hits_at_5 += 1
@@ -106,19 +157,33 @@ def _score_ranked_list(
             distractor_hits_at_10 += 1
 
     n_q = len(query_ids) or 1
-    return {
+    result: dict[str, Any] = {
         "query_count": len(query_ids),
+        "single_relevant_target_per_query": single_target_all,
         "recall_at_k": {f"recall@{k}": round(recall_sums[k] / n_q, 6) for k in ks},
-        "mrr": round(mrr_sum / n_q, 6),
+        "mrr_at_10": round(mrr_at_10_sum / n_q, 6),
+        "conditional_mrr_at_10": (
+            round(sum(hit_rr_values) / len(hit_rr_values), 6) if hit_rr_values else None
+        ),
+        "query_hit_count_at_10": hit_queries_at_10,
+        "query_hit_rate_at_10": round(hit_queries_at_10 / n_q, 6),
         "mean_candidate_set_size": round(sum(cand_sizes) / n_q, 6),
         "total_relevant_pairs": total_relevant,
         "covered_relevant_pairs": total_covered,
-        "relevant_candidate_coverage": round(
+        "pair_recall_coverage_in_returned_set": round(
             (total_covered / total_relevant) if total_relevant else 0.0, 6
         ),
         "distractor_in_top5_query_rate": round(distractor_hits_at_5 / n_q, 6),
         "distractor_in_top10_query_rate": round(distractor_hits_at_10 / n_q, 6),
     }
+    if returned_metric_values is not None and metric_unit and metric_direction:
+        result["returned_score_or_distance_stats"] = _summarize_non_missing_values(
+            returned_metric_values,
+            unit=metric_unit,
+            direction=metric_direction,
+            scope="returned_top10_candidates_non_missing_only",
+        )
+    return result
 
 
 def _evaluate_fixture_set(
@@ -165,6 +230,12 @@ def _evaluate_fixture_set(
         "phash_64_s3_v1": {},
         "dinov2_small_cls": {},
         "hybrid_rrf_k60_v1": {},
+    }
+
+    channel_returned_values: dict[str, list[float | int | None]] = {
+        "dhash_64_s3_v1": [],
+        "phash_64_s3_v1": [],
+        "dinov2_small_cls": [],
     }
 
     for qid in query_ids:
@@ -219,20 +290,38 @@ def _evaluate_fixture_set(
         channels["dinov2_small_cls"][qid] = [c.asset_id for c in dv_cands]
         channels["hybrid_rrf_k60_v1"][qid] = [c.asset_id for c in merged]
 
+        channel_returned_values["dhash_64_s3_v1"].extend(c.hamming_distance for c in dh_cands[:10])
+        channel_returned_values["phash_64_s3_v1"].extend(c.hamming_distance for c in ph_cands[:10])
+        channel_returned_values["dinov2_small_cls"].extend(c.cosine_similarity for c in dv_cands[:10])
+
+    metric_specs: dict[str, tuple[str, str]] = {
+        "dhash_64_s3_v1": ("hamming_distance_bits_0_to_64", "lower_is_better"),
+        "phash_64_s3_v1": ("hamming_distance_bits_0_to_64", "lower_is_better"),
+        "dinov2_small_cls": ("cosine_similarity_-1_to_1", "higher_is_better"),
+    }
+
     per_channel_all: dict[str, Any] = {}
     per_channel_transformed: dict[str, Any] = {}
     for ch_name, ranked_map in channels.items():
+        spec = metric_specs.get(ch_name)
+        vals = channel_returned_values.get(ch_name)
         per_channel_all[ch_name] = _score_ranked_list(
             query_ids=query_ids,
             ranked_by_query=ranked_map,
             relevant_by_query=all_relevant,
             distractor_ids=distractor_ids,
+            returned_metric_values=vals if spec else None,
+            metric_unit=spec[0] if spec else None,
+            metric_direction=spec[1] if spec else None,
         )
         per_channel_transformed[ch_name] = _score_ranked_list(
             query_ids=query_ids,
             ranked_by_query=ranked_map,
             relevant_by_query=transformed_only_relevant,
             distractor_ids=distractor_ids,
+            returned_metric_values=vals if spec else None,
+            metric_unit=spec[0] if spec else None,
+            metric_direction=spec[1] if spec else None,
         )
 
     fixture_manifest_digest = sha256_bytes(

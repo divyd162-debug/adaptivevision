@@ -301,6 +301,39 @@ class ReviewService:
         finally:
             conn.close()
 
+    def lookup_pair_review_by_assets(
+        self, *, collection_id: str, asset_id_1: str, asset_id_2: str
+    ) -> PairReviewDetail:
+        """Targeted canonical unordered-pair lookup inside a collection (no unbounded list scan)."""
+        try:
+            validate_uuid_str(collection_id, field_name="collection_id")
+        except ValueError as exc:
+            raise CollectionNotFoundError("collection not found") from exc
+        pair_key, _, _ = canonicalize_pair(asset_id_1, asset_id_2)
+
+        conn = open_connection(self._config)
+        try:
+            if CollectionRepository(conn).get(collection_id) is None:
+                raise CollectionNotFoundError("collection not found")
+            repo = ReviewRepository(conn)
+            current = repo.get_current(pair_key)
+            if current is None or current.collection_id != collection_id:
+                raise ReviewNotFoundError("no review found for pair")
+            current_event = repo.get_event(current.current_event_id)
+            if current_event is None:
+                raise ReviewNotFoundError("current review event missing")
+            history = repo.list_pair_events(pair_key)
+            return PairReviewDetail(
+                pair_key=pair_key,
+                collection_id=current.collection_id,
+                asset_id_a=current.asset_id_a,
+                asset_id_b=current.asset_id_b,
+                current_event=current_event,
+                history=history,
+            )
+        finally:
+            conn.close()
+
     def list_current_reviews(
         self, *, collection_id: str, limit: int = 50, offset: int = 0
     ) -> tuple[list[ReviewEventRecord], int]:

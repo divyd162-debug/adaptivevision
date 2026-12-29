@@ -202,6 +202,29 @@ export const apiClient = {
     );
   },
 
+  async lookupPairReview(
+    collectionId: string,
+    assetId1: string,
+    assetId2: string,
+    signal?: AbortSignal,
+  ): Promise<PairReviewResponse | null> {
+    const qs = new URLSearchParams({
+      asset_id_1: assetId1,
+      asset_id_2: assetId2,
+    });
+    try {
+      return await requestJson<PairReviewResponse>(
+        `/collections/${encodeURIComponent(collectionId)}/reviews/lookup?${qs.toString()}`,
+        { signal },
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404 && err.code === "REVIEW_NOT_FOUND") {
+        return null;
+      }
+      throw err;
+    }
+  },
+
   listCurrentReviews(
     collectionId: string,
     limit = 50,

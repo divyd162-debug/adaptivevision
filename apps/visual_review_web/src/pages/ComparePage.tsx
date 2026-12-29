@@ -110,23 +110,14 @@ export function ComparePage() {
         return;
       }
       try {
-        const [a, b, currentList] = await Promise.all([
+        const [a, b, existing] = await Promise.all([
           apiClient.getAsset(qId, signal),
           apiClient.getAsset(cId, signal),
-          apiClient.listCurrentReviews(collectionId, 200, 0, signal),
+          apiClient.lookupPairReview(collectionId, qId, cId, signal),
         ]);
         setLeftAsset(a);
         setRightAsset(b);
-        const [sortedA, sortedB] = qId < cId ? [qId, cId] : [cId, qId];
-        const match = currentList.items.find(
-          (ev) => ev.asset_id_a === sortedA && ev.asset_id_b === sortedB,
-        );
-        if (match) {
-          const full = await apiClient.getPairReview(match.pair_key, signal);
-          setPairReview(full);
-        } else {
-          setPairReview(null);
-        }
+        setPairReview(existing);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setLoadError(

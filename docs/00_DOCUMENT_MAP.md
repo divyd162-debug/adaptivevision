@@ -49,6 +49,7 @@
 | V4.1 | [`visual_retrieval/V4_IMPLEMENTATION_REPORT.md`](visual_retrieval/V4_IMPLEMENTATION_REPORT.md) | `VR-ADR-018`, `0003_pairwise_reviews.sql`, supersession/idempotency APIs, JSONL export, and React/TS/Vite frontend | **V4 complete** |
 | V5.1 | [`visual_retrieval/V5_IMPLEMENTATION_REPORT.md`](visual_retrieval/V5_IMPLEMENTATION_REPORT.md) | P1 CLI fix, deterministic synthetic benchmark (`synthetic_retrieval_bench_v1`), regression hardening, SBOM/license audit | **V5 complete** (local commit; not pushed) |
 | V5.2 | [`visual_retrieval/V5_DATASET_SUITABILITY_AND_LEAKAGE.md`](visual_retrieval/V5_DATASET_SUITABILITY_AND_LEAKAGE.md) | Target A/B/C dataset suitability matrix and leakage safeguards | **V5 decision record** |
+| V5.3 | [`visual_retrieval/V5_1_CORRECTNESS_REPORT.md`](visual_retrieval/V5_1_CORRECTNESS_REPORT.md) | Conventional `MRR@10`, recall/coverage/distance stats (`v5_1_benchmark_results.json`), and >200-review targeted pair lookup | **V5.1 complete** (local commit; not pushed) |
 
 ## Status vocabulary
 
