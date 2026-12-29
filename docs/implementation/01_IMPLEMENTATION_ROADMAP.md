@@ -1,9 +1,38 @@
 # Implementation Roadmap (`S0`–`S14` Acyclic Dependency Plan)
 
-**Status:** Active staged roadmap (28 December 2026): **`S0` accepted & signed-tagged** (`protocol-v0.9-pre-data`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`), **`S1` accepted**, **`S2` completed**, **`S3` not started**. The scientific protocol remains pre-data and **not** fully frozen. Replaces legacy `M0`–`M11` and stray `"Stage 5"`/`"Stage 6"` numbering.
-**Standing authorization (28 December 2026):** S0 and all future planned software implementation phases are authorized without recurring per-phase authorization requests. Each phase still has its own prerequisites, acceptance criteria, and stop conditions. **Separately gated:** dataset downloads, model-weight downloads, actual pilot/confirmatory experiment execution, public release, repository visibility changes, global/system-level modifications, and destructive deletion. **S2 is complete; S3 has not started.**
+**Status:** **Option B Pivot Active (`OD-30`, 29 December 2026).** **`S0`–`S3`** are preserved as completed historical work (with `S3` manual adjudication unexecuted because qualified PCB experts are unavailable; `protocol-v0.9-pre-data` target `bee219ee021d26dfe0fa1236ebe1795b91919a16` unchanged). The **TWIN supervised verifier pilot** is completed externally (transfer rejected). **Original `S4`–`S14` PatchCore research is PAUSED** (no clustering, `N_eff`/`A_eff`, or `S4`). The **active research track is `P8.2`–`P8.6`** (see [`docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md`](../research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md)). Expert-assisted `S4`–`S14` continuation remains **optional future work**.
+**Standing authorization (28 December 2026):** Planned software/documentation phases remain authorized without recurring per-phase permission requests, subject to per-phase dependencies, acceptance criteria, and stop conditions. **Separately gated:** dataset downloads, model-weight downloads, experiment execution, public release, repository visibility changes (`OD-22`), global/system-level modifications, and destructive deletion.
 
-## Dependency graph (acyclic — zero `S3`–`S6` cycle)
+## Active Option B Research Track (`P8.2`–`P8.6`, `OD-30`)
+
+```mermaid
+flowchart LR
+    HIST["S0-S3: Completed Historical Work\n(S3 manual adjudication unexecuted)"] --> TWIN["TWIN Pilot: Completed\n(transfer rejected)"]
+    TWIN --> P81["P8.1: Scope Reassessment (Accepted)"]
+    P81 --> P82["P8.2: Pivot Amendment & P8.3 Plan"]
+    P82 --> P83["P8.3: Existing-Artifact Analyses (A1-A6)"]
+    P83 --> P84["P8.4: Independent Quantitative Audit"]
+    P84 --> P85["P8.5: Final Report & PDF Checks"]
+    P85 --> P86["P8.6: Packaging & Closeout"]
+    HIST -. "Optional future work\n(if PCB experts available)" .-> PAUSED["Paused: OD-26 Adjudication -> S4-S14"]
+```
+
+| Track / Phase | Scope & deliverables | Dependencies | Status |
+|---|---|---|---|
+| **S0–S2** | Pre-data protocol (`protocol-v0.9-pre-data`, unchanged), `S1` env/Mac baseline, `S2` VisA rights & `OD-20` exclusion | — | **Completed & preserved** |
+| **S3** *(partial — adjudication unexecuted)* | VisA archive verified, Process A (`10,821` images), `pHash`/`dHash`, `Process B-dup` (`facebook/dinov2-small`), `OD-29` identity-grid residual, `v3` blind packet (`1,602` pairs, `0/1,602` reviewed) | `S1`, `S2` | **Completed & preserved** *(manual adjudication unexecuted)* |
+| **TWIN Pilot** *(external)* | Official `glab-caltech/TWIN` acquisition, audit, leakage-safe splits, `DINOv2-small` CLS features, LR/MLP training & test eval, VisA `1,602`-pair transfer assessment (`34/34` external `SHA256SUMS.txt`) | `S3` | **Completed & preserved** *(transfer rejected)* |
+| **P8.1** | Option B research-design reassessment (`RQ1`–`RQ3`, excluded claims, threats) | TWIN Pilot | **Completed / Accepted** |
+| **P8.2** | Controlled `OD-30` amendment, decision register, roadmap, `SRC-29` (TWIN licence caveat), predeclared P8.3 plan, repo doc checksums. **Docs only.** | `P8.1` | **Current (completed on commit)** |
+| **P8.3** | Read-only existing-artifact analyses **A1–A6** under `$DATA_ROOT/phase8_analysis/` (zero new training, downloads, clustering, or `S4`) | `P8.2` | **Next (not started)** |
+| **P8.4** | Independent quantitative audit, deterministic replay, claim check vs. excluded claims & distinctions A–F | `P8.3` | Pending |
+| **P8.5** | Final research report, figures, primary-PDF checks (incl. `arXiv:2512.23592`) | `P8.4` | Pending |
+| **P8.6** | Reproducibility package, secret/data/license scan, `OD-22` visibility gate, separate closeout tag | `P8.5` | Pending |
+| **S4–S14** *(original PatchCore study)* | Manual `v3` adjudication → `OD-26` band calibration & clustering → `S4` (`v0.95`) → `S5`–`S14` | Qualified PCB/domain experts | **PAUSED — optional future work** |
+
+---
+
+## Paused Original Dependency Graph (`S0`–`S14`, preserved for historical reference & optional future resumption)
 
 ```mermaid
 flowchart LR
