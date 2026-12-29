@@ -1,6 +1,6 @@
 # Literature Positioning and Novelty Boundaries
 
-**Status:** S0 updated synthesis (28 December 2026). Full bibliographic versions, DOIs, and honest verification-status notes live in [`docs/governance/04_SOURCE_REGISTER.md`](../governance/04_SOURCE_REGISTER.md). Targeted searches were run without Elicit (quota exhausted). Do **not** describe any source as `full-PDF verified` unless its complete PDF was obtained and inspected.
+**Status:** S0 synthesis preserved; **Option B (`P8.5.1`/`P8.6`, `OD-31`) literature addendum appended below** (29 December 2026). Full bibliographic versions, DOIs, and honest verification-status notes live in [`docs/governance/04_SOURCE_REGISTER.md`](../governance/04_SOURCE_REGISTER.md). Targeted searches were run without Elicit (quota exhausted). Do **not** describe any source as `full-PDF verified` unless its complete PDF was obtained and inspected.
 
 ## 1. What is already established in prior work
 
@@ -55,3 +55,12 @@ Remaining pre-`S14` check: obtain full texts where accessible (especially Abbas,
 - Never infer dataset, weight, or repository licensing from the existence of a paper or repository.
 - Distinguish prior authors' reported claims from AdaptiveVision's independently reproduced measurements.
 - Other background items (`TTT4AS`, `UCAD`, `IUF`, `ShiftBench`, `AnomalyDINO`, `Dinomaly`, `EfficientAD`, `MVTec AD`/`AD2`, `Real-IAD`) remain outside mandatory dependencies; `RoboCook-TAD` remains excluded due to unverified public archive/terms.
+
+## 5. Option B Closeout Literature Addendum (`P8.5.1` / `P8.6`, `OD-31`, 29 December 2026)
+
+For the completed Option B study (`P8.2`–`P8.6`), `$DATA_ROOT/phase8_analysis/P8_5_report/references/updated_source_verification_ledger.csv` tracks **`25` bibliography entries**: **`19` `FULL-PDF VERIFIED` (`21` open-access local PDFs)**, **`1` `LIVE HTML VERIFIED` (`krawetz2013dhash`, `21 Jan 2013`)**, and **`5` `UNVERIFIED` (paywalled/HTTP 403; Crossref metadata only — zero PDF-internal numbers imported)**. Key additions beyond the paused `S0` PatchCore literature scope:
+- **Fine-grained instance-comparison corpus (`SRC-29`, `OD-31`):** **TWIN** — Marsili et al., CVPR 2026 Highlight, pp. `17303–17315` (no confirmed DOI; local `arXiv:2512.23592v2`, 22 pp. inspected; PDF p. 1 typo `Gkixoari` vs. `Gkioxari`). Targets *"same physical object instance"* perception via de-duplicated Amazon product listings and DreamBooth hard negatives (see `OD-31` 3-level construct note; **neither** *"SKU-only"* **nor** independently verified serial-level unit identity).
+- **Self-supervised embeddings & perceptual hashing:** `DINOv2` (Oquab et al., TMLR 01/2024 Featured Certification, OpenReview `a68SUt6zFt`; `arXiv:2304.07193v2` 32 pp. inspected), `pHash` (Zauner 2010 thesis, 107 PDF pp. inspected; `ph_dct_imagehash` PDF pp. 43–45), and `dHash` (Krawetz, 21 Jan 2013).
+- **Calibration, selective prediction & shift diagnostics:** Guo et al. (ICML 2017 PMLR v70, 10 pp.), Ovadia et al. (`arXiv:1906.02530v2`, 25 pp.), Geifman & El-Yaniv (NIPS 2017, 10 pp.), Gretton et al. (JMLR v13, 51 pp.), Heusel et al. (`arXiv:1706.08500v6`, 38 pp.), Lipton et al. (ICML 2018 PMLR v80, 9 pp.), Rabanser et al. (NeurIPS 2019, 13 pp.), Roy & Vetterli (EUSIPCO 2007, 5 pp.; Def. 1 PDF p. 1 / printed p. 606). Paywalled/inaccessible: Dowson & Landau (1982), Moreno-Torres et al. (2012), Cliff (1993), McIntosh & Albu (2023, 2024).
+- **SoftPatch verification note:** Both official NeurIPS 2022 (`13` pp.) and `arXiv:2403.14233v1` (`17` pp.) PDFs were inspected and print the exact same `8` authors (`Qian Nie` vs. Crossref `Qiang Nie`), distinct from the anomalous `9`-author arXiv API XML note.
+- **No novelty/first-ever claims:** Option B makes no first-ever claims for perceptual-hash collapse, embedding shift metrics, abstention monitoring, or candidate warning indicators (`0/13` generally validated).

@@ -1,20 +1,20 @@
 # AdaptiveVision
 
-**Active working title (Option B pivot, `OD-30`, 29 December 2026):** *Evaluating Visual Retrieval and Cross-Domain Pair Verification Under Domain and Label-Semantic Shift*
+**Active research title (`OD-31`, 29 December 2026; supersedes `OD-30` working wording while preserving `OD-30` as historical `P8.2` record):** *Evaluating Visual Retrieval and Cross-Domain Pair Verification Under Domain and Construct-Operational Shift*
 
 *(Original PatchCore subtitle preserved as paused baseline: Feedback-Aware Industrial Visual Anomaly Detection with Controlled Memory Adaptation)*
 
-> **Project status (29 December 2026 — Option B Pivot Active, Phase `P8.2`):** Because qualified PCB/industrial domain experts are unavailable for manual duplicate adjudication, the owner selected **Option B (`OD-30`)**, removing PCB human adjudication from the active roadmap and pausing original **`S4`–`S14`** (no clustering, `N_eff`/`A_eff`, or `S4`). **`S0`–`S3`** remain preserved as completed historical work (with signed tag **`protocol-v0.9-pre-data`** unchanged: object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local SSH verified, GitHub API reports `unknown_key`, **not** a Verified badge; `S3` manual adjudication unexecuted). The external **TWIN supervised verifier pilot** is completed (transfer rejected). The **active research track is `P8.2`–`P8.6`**, governed by [`docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md`](docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md). Expert-assisted continuation (`S4`–`S14`) remains optional future work. **Separately gated:** dataset/weight downloads, experiment execution, public release, repository visibility changes (`OD-22`), global/system edits, and destructive deletion.
+> **Project status (29 December 2026 — Option B Research Closeout `P8.6` / `OD-31`):** All Option B quantitative, audit, manuscript, and construct-remediation phases are closed (`P8.2`: Complete; `P8.3` `A1`–`A6`: Complete [`A1_audit`: `PASS`; `A2_audit`–`A5_audit`: `PASS WITH CAVEATS`]; `P8.4`: `PASS WITH CAVEATS`; `P8.5`: Manuscript and `12` polished figures complete; `P8.5.1`: `PASS WITH CAVEATS` [`ERR-P85-01`, `ERR-P85-02`, and `DISC-01`–`DISC-05` tracked/reconciled]; `P8.6`: **Final closeout**). Because qualified PCB/industrial domain experts were unavailable, **physical-instance identity evaluation on VisA was NOT completed**, and **AdaptiveVision does NOT currently have a validated automatic identity-deduplication system** (implementation is a separate future project track). Original **`S4`–`S14`** remain **PAUSED** (optional future expert-assisted work). Signed tag **`protocol-v0.9-pre-data`** (`f64e66184af18bc60179e95278fa84b3fdbee47e` → `bee219ee021d26dfe0fa1236ebe1795b91919a16`; local ED25519 SSH verified, GitHub API `unknown_key`) and protocols **`OD-26`**, **`OD-29`**, and **`OD-30`** remain preserved. **Separately gated:** closeout release tag, dataset/weight downloads, software implementation, public release/announcement, repository visibility changes (`OD-22`, currently observed `PUBLIC`), and destructive deletion.
 
 ## Start here
 
-0. [`docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md`](docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md) — **active Option B (`OD-30`) scope, `RQ1`–`RQ3`, excluded claims, predeclared `P8.3` analysis plan, and `P8.2`–`P8.6` roadmap.**
+0. [`docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md`](docs/research/05_OPTION_B_SCOPE_PIVOT_AMENDMENT.md) — **Option B (`OD-30` historical `P8.2` record + `OD-31` `P8.6` construct/literature addendum):** revised title, `RQ1`–`RQ3`, scientific distinctions, excluded claims, predeclared `P8.3` plan, and finalized `P8.2`–`P8.6` closeout status.
 1. [`docs/00_DOCUMENT_MAP.md`](docs/00_DOCUMENT_MAP.md) — how the documentation is organized and which document governs each topic.
 2. [`docs/01_PROJECT_CHARTER.md`](docs/01_PROJECT_CHARTER.md) — project goals, scope, constraints, and standing authorization.
 3. [`docs/research/01_RESEARCH_PROTOCOL_DRAFT.md`](docs/research/01_RESEARCH_PROTOCOL_DRAFT.md) — research question, hypotheses, experimental design, and staged protocol states.
 4. [`docs/architecture/02_ALGORITHM_SPECIFICATION.md`](docs/architecture/02_ALGORITHM_SPECIFICATION.md) — single canonical source of truth for algorithm mechanics, `OD-01`–`OD-05`, `OD-23`–`OD-25`, and `OD-27`.
-5. [`docs/governance/01_DECISION_REGISTER.md`](docs/governance/01_DECISION_REGISTER.md) — owner decisions (`OD-01`–`OD-30`, incl. `OD-26`, `OD-29`, and Option B `OD-30`).
-6. [`docs/implementation/01_IMPLEMENTATION_ROADMAP.md`](docs/implementation/01_IMPLEMENTATION_ROADMAP.md) — active `P8.2`–`P8.6` track and paused `S0`–`S14` dependency roadmap.
+5. [`docs/governance/01_DECISION_REGISTER.md`](docs/governance/01_DECISION_REGISTER.md) — owner decisions (`OD-01`–`OD-31`, incl. `OD-26`, `OD-29`, historical `OD-30`, and `OD-31` construct/literature addendum).
+6. [`docs/implementation/01_IMPLEMENTATION_ROADMAP.md`](docs/implementation/01_IMPLEMENTATION_ROADMAP.md) — finalized `P8.2`–`P8.6` research closeout, paused `S0`–`S14` baseline, and separate future implementation track.
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
@@ -33,12 +33,12 @@ The intended main dataset is VisA, with candidate confirmatory categories `pcb4`
 
 | Item | Status |
 |---|---|
-| Repository history | `38bd567` → `S0` (`bee219ee...`) → `S1` (`b627eb1...`) → `S2` (`f890374...`) → `S3` pins (`1301e17...`, `5c8a3bc...`) → `P8.2` (`OD-30`) |
-| S0 status & tag | **Accepted, signed-tagged & unchanged** (`protocol-v0.9-pre-data`, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`). Local SSH signature verification passed; GitHub API reports `unknown_key` (not a Verified badge) |
-| Active research track (`OD-30`) | **Option B (`P8.2`–`P8.6`) active; `P8.3` not started.** Completed: `S0`–`S3` historical work (`S3` manual adjudication unexecuted), external TWIN pilot (transfer rejected), `P8.1` reassessment. **Original `S4`–`S14` PAUSED** (optional future work if qualified PCB experts become available) |
-| Preserved protocols | `OD-26` (procedure-locked; checkpoint pinned), `OD-29` (identity-grid residual), and `adjudication_v3_identity_residual` (`0/1,602` reviewed) preserved unmodified |
-| TWIN licensing note (`SRC-29`) | `MIT` declared in HF API metadata and `README.md` YAML frontmatter; **no standalone `LICENSE` file** present — preserved pending primary-source verification |
-| Operational governance | `OD-22` (GitHub visibility mismatch recorded: remote is currently `PUBLIC` vs provisional private stance; **unchanged**, owner choice) |
+| Repository history | `38bd567` → `S0` (`bee219ee...`) → `S1` (`b627eb1...`) → `S2` (`f890374...`) → `S3` pins (`1301e17...`, `5c8a3bc...`) → `P8.2` (`6dcdcf7...`, `OD-30`) → `P8.6` (`OD-31` closeout) |
+| S0 status & tag | **Accepted, signed-tagged & unchanged** (`protocol-v0.9-pre-data`, object `f64e66184af18bc60179e95278fa84b3fdbee47e`, target `bee219ee021d26dfe0fa1236ebe1795b91919a16`). Local ED25519 SSH signature verified; GitHub API reports `unknown_key` (not a Verified badge) |
+| Option B track (`OD-30` / `OD-31`) | **`P8.2` Complete; `P8.3` (`A1`–`A6`) Complete; `P8.4` `PASS WITH CAVEATS`; `P8.5` Complete; `P8.5.1` `PASS WITH CAVEATS`; `P8.6` Closeout Complete on commit.** VisA physical-instance identity evaluation **NOT completed**; zero validated automatic deduplication system exists. **Original `S4`–`S14` PAUSED** |
+| Preserved protocols | `OD-26` (procedure-locked; checkpoint pinned), `OD-29` (identity-grid residual), `OD-30` (historical `P8.2` record), and `adjudication_v3_identity_residual` (`0/1,602` reviewed) preserved unmodified |
+| TWIN construct & licensing (`SRC-29`, `OD-31`) | **CVPR 2026 Highlight, pp. 17303–17315** (no confirmed DOI; local `arXiv:2512.23592v2`). Neither *"SKU-only"* nor independently verified serial-level unit identity (see `OD-31`). Licensing: HF dataset `MIT` metadata only (**no standalone `LICENSE` file**); GitHub code `license: None` (**no `LICENSE`**); checkpoints separate (`CC-BY-NC-4.0` noted on checkpoint card) |
+| Operational governance | `OD-22` (GitHub visibility mismatch: remote observed `PUBLIC` vs provisional private stance; **unchanged**, owner choice). Closeout release tag separately gated |
 
 ## Scope boundary
 
