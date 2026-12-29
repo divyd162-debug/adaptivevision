@@ -1,8 +1,8 @@
 # Evaluation & Acceptance — Visual Retrieval & Review
 
-**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
 
-**Status:** Evaluation design baseline. V2+V3 deterministic synthetic backend tests (`59` tests in `tests/visual_review/`, incl. 3-image offline DINOv2-small CPU smoke test) and S1 regression tests (`53` tests) are passing as of [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md). No real dataset evaluation, VisA/TWIN ingestion, or identity-accuracy claim is authorized here.
+**Status:** Evaluation design baseline. `V2`–`V4` deterministic synthetic backend tests (`64` tests in `tests/visual_review/`, incl. 3-image offline DINOv2-small CPU smoke test), S1 regression tests (`53` tests), and `apps/visual_review_web/` Vitest/RTL tests (`5` suites) are passing as of [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md). No real dataset evaluation, VisA/TWIN ingestion, or identity-accuracy claim is authorized here.
 
 ## 1. Separate engineering validation from scientific identity claims
 
@@ -95,9 +95,9 @@ Synthetic reviewer labels or one developer's own decisions do not establish real
 
 ### C. Review and audit
 
-- All allowed relation enums validate (including `same_physical_unit`, `different_physical_unit`, `same_product_model_different_physical_unit`, `visually_similar_only`, `uncertain`, and `insufficient_image_quality` under `VR-ADR-018`); invalid values are rejected.
-- `same_physical_unit` cannot be saved without allowed evidence level and rationale.
-- `uncertain` and `insufficient_image_quality` remain valid first-class outcomes.
+- All `VR-ADR-018` four-dimension ontology values (`assessment_quality`, `physical_unit_relationship`, `product_model_relationship`, `visual_relationship`) and controlled evidence codes validate; invalid combinations are rejected.
+- `physical_unit_relationship = same` cannot be saved without `sufficient` quality, supporting evidence code (excluding `insufficient_reference_evidence`), and non-empty rationale.
+- `unknown` and `insufficient_image_quality` remain valid first-class outcomes; `insufficient_image_quality` forces all three relationship dimensions to `unknown`.
 - A decision save creates one immutable review event and one audit record transactionally.
 - Superseding a decision creates a new event and preserves the previous row and rationale.
 - The UI never offers automatic merge or delete based on similarity.

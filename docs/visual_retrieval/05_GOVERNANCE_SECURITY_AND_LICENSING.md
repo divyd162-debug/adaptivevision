@@ -1,8 +1,8 @@
 # Governance, Security & Licensing — Visual Retrieval & Review
 
-**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
 
-**Status:** Governance proposal; rights and release decisions remain explicit gates.
+**Status:** Governance baseline aligned with `V2`–`V4` local-only MVP; rights, remote hosting, and public-release decisions remain explicit gates.
 
 ## 1. Scientific and claim governance
 
@@ -75,8 +75,10 @@ Remote hosting is out of scope until a separate security review and owner gate.
 - Supersession is an explicit new event with reason and reference to the prior event.
 - Every decision points to exact assets and retrieval run/index generation.
 - No auto-merge, auto-delete or hidden clustering based on candidate similarity.
-- `same_physical_unit` requires a declared evidence level and written rationale; this cannot substitute for expert validation.
-- Uncertain and insufficient-evidence are first-class outcomes; the interface must not pressure reviewers into a forced binary answer.
+- `physical_unit_relationship = same` requires `sufficient` quality, at least one supporting controlled evidence code (excluding `insufficient_reference_evidence`), and non-empty written rationale (`VR-ADR-018`); this remains an auditable human assertion and cannot substitute for expert validation.
+- `unknown` and `insufficient_image_quality` are first-class outcomes; the interface defaults to `unknown` and never pressures reviewers into a forced binary answer.
+- Optional `reviewer_label` in V4 is an unverified local tag (zero authentication in local single-user MVP).
+- Sanitized JSONL exports (`review_audit_export_v1`) exclude absolute/relative local paths, raw image bytes, embeddings, model weights, EXIF/GPS, OS usernames, hostnames, environment variables, secrets, and `idempotency_key`.
 - If reviewers conflict in a future multi-user mode, retain all submissions and require explicit adjudication; do not silently pick a majority result.
 
 ## 7. Reproducibility and supply-chain controls

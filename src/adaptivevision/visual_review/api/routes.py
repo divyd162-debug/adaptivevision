@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, File, Query, Request, UploadFile, status
+import json
+from typing import Literal
+
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from adaptivevision.visual_review.config import VisualReviewAppConfig
 from adaptivevision.visual_review.database import DB_SCHEMA_VERSION
-from adaptivevision.visual_review.repositories import CollectionRecord
+from adaptivevision.visual_review.repositories import CollectionRecord, ReviewEventRecord
 from adaptivevision.visual_review.services import (
     AssetWithDuplicateInfo,
+    AuditExportService,
     CollectionService,
     IngestionService,
     RetrievalService,
+    ReviewService,
     SearchResult,
 )
 from adaptivevision.visual_review.validation import CANONICAL_EXTENSIONS
@@ -377,6 +382,235 @@ def get_asset_retrieval_candidates(
         include_fusion=include_fusion,
     )
     return _to_search_response(res)
+
+
+class RetrievalSnapshotInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    generation_id: str = Field(min_length=64, max_length=64)
+    query_asset_id: str = Field(min_length=1, max_length=64)
+    candidate_asset_id: str = Field(min_length=1, max_length=64)
+    retrieval_schema_version: str = Field(min_length=1, max_length=64)
+    retrieval_reasons: list[str]
+    exact_raw_sha256_match: bool
+    exact_raw_sha256_rank: int | None = None
+    canonical_pixel_sha256_match: bool
+    canonical_pixel_sha256_rank: int | None = None
+    phash_distance: int | None = None
+    phash_rank: int | None = None
+    dhash_distance: int | None = None
+    dhash_rank: int | None = None
+    dinov2_cosine: float | None = None
+    dinov2_rank: int | None = None
+    rank_fusion_version: str | None = None
+    rrf_score: float | None = None
+    fusion_rank: int | None = None
+
+
+class CreateReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    collection_id: str = Field(min_length=1, max_length=64)
+    presented_query_asset_id: str = Field(min_length=1, max_length=64)
+    presented_candidate_asset_id: str = Field(min_length=1, max_length=64)
+    physical_unit_relationship: Literal["same", "different", "unknown"]
+    product_model_relationship: Literal["same", "different", "unknown"]
+    visual_relationship: Literal["similar", "not_similar", "unknown"]
+    assessment_quality: Literal["sufficient", "insufficient_image_quality"]
+    evidence_codes: list[str] = Field(default_factory=list)
+    evidence_note: str | None = Field(default=None, max_length=1000)
+    rationale: str | None = Field(default=None, max_length=4000)
+    reviewer_label: str | None = Field(default=None, max_length=100)
+    retrieval_source: Literal["retrieval", "manual"] = "manual"
+    retrieval_snapshot: RetrievalSnapshotInput | None = None
+    supersedes_event_id: str | None = Field(default=None, max_length=64)
+    idempotency_key: str | None = Field(default=None, max_length=128)
+
+
+class ReviewEventResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    event_id: str
+    collection_id: str
+    pair_key: str
+    asset_id_a: str
+    asset_id_b: str
+    presented_query_asset_id: str
+    presented_candidate_asset_id: str
+    index_generation_id: str | None
+    retrieval_source: str
+    retrieval_snapshot: dict[str, object] | None
+    physical_unit_relationship: str
+    product_model_relationship: str
+    visual_relationship: str
+    assessment_quality: str
+    evidence_codes: list[str]
+    evidence_note: str | None
+    rationale: str | None
+    reviewer_label: str | None
+    supersedes_event_id: str | None
+    schema_version: str
+    created_at: str
+    replayed: bool = False
+
+
+class PairReviewResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    pair_key: str
+    collection_id: str
+    asset_id_a: str
+    asset_id_b: str
+    current_event: ReviewEventResponse
+    history: list[ReviewEventResponse]
+
+
+class ReviewListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    items: list[ReviewEventResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+def _to_review_response(
+    event: ReviewEventRecord, *, replayed: bool = False
+) -> ReviewEventResponse:
+    snapshot_obj = (
+        None
+        if event.retrieval_snapshot_json is None
+        else json.loads(event.retrieval_snapshot_json)
+    )
+    return ReviewEventResponse(
+        event_id=event.event_id,
+        collection_id=event.collection_id,
+        pair_key=event.pair_key,
+        asset_id_a=event.asset_id_a,
+        asset_id_b=event.asset_id_b,
+        presented_query_asset_id=event.presented_query_asset_id,
+        presented_candidate_asset_id=event.presented_candidate_asset_id,
+        index_generation_id=event.index_generation_id,
+        retrieval_source=event.retrieval_source,
+        retrieval_snapshot=snapshot_obj,
+        physical_unit_relationship=event.physical_unit_relationship,
+        product_model_relationship=event.product_model_relationship,
+        visual_relationship=event.visual_relationship,
+        assessment_quality=event.assessment_quality,
+        evidence_codes=list(event.evidence_codes),
+        evidence_note=event.evidence_note,
+        rationale=event.rationale,
+        reviewer_label=event.reviewer_label,
+        supersedes_event_id=event.supersedes_event_id,
+        schema_version=event.schema_version,
+        created_at=event.created_at,
+        replayed=replayed,
+    )
+
+
+@router.post(
+    "/reviews",
+    response_model=ReviewEventResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def submit_review(
+    payload: CreateReviewRequest, request: Request, response: Response
+) -> ReviewEventResponse:
+    service: ReviewService = request.app.state.review_service
+    res = service.submit_review(
+        collection_id=payload.collection_id,
+        presented_query_asset_id=payload.presented_query_asset_id,
+        presented_candidate_asset_id=payload.presented_candidate_asset_id,
+        physical_unit_relationship=payload.physical_unit_relationship,
+        product_model_relationship=payload.product_model_relationship,
+        visual_relationship=payload.visual_relationship,
+        assessment_quality=payload.assessment_quality,
+        evidence_codes=payload.evidence_codes,
+        evidence_note=payload.evidence_note,
+        rationale=payload.rationale,
+        reviewer_label=payload.reviewer_label,
+        retrieval_source=payload.retrieval_source,
+        retrieval_snapshot=(
+            None
+            if payload.retrieval_snapshot is None
+            else payload.retrieval_snapshot.model_dump()
+        ),
+        supersedes_event_id=payload.supersedes_event_id,
+        idempotency_key=payload.idempotency_key,
+    )
+    if res.replayed:
+        response.status_code = status.HTTP_200_OK
+    return _to_review_response(res.event, replayed=res.replayed)
+
+
+@router.get("/reviews/pairs/{pair_key}", response_model=PairReviewResponse)
+def get_pair_review(pair_key: str, request: Request) -> PairReviewResponse:
+    service: ReviewService = request.app.state.review_service
+    detail = service.get_pair_review(pair_key)
+    return PairReviewResponse(
+        pair_key=detail.pair_key,
+        collection_id=detail.collection_id,
+        asset_id_a=detail.asset_id_a,
+        asset_id_b=detail.asset_id_b,
+        current_event=_to_review_response(detail.current_event),
+        history=[_to_review_response(e) for e in detail.history],
+    )
+
+
+@router.get("/collections/{collection_id}/reviews", response_model=ReviewListResponse)
+def list_collection_reviews(
+    collection_id: str,
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> ReviewListResponse:
+    service: ReviewService = request.app.state.review_service
+    items, total = service.list_current_reviews(
+        collection_id=collection_id, limit=limit, offset=offset
+    )
+    return ReviewListResponse(
+        items=[_to_review_response(e) for e in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/collections/{collection_id}/review-events", response_model=ReviewListResponse)
+def list_collection_review_events(
+    collection_id: str,
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> ReviewListResponse:
+    service: ReviewService = request.app.state.review_service
+    items, total = service.list_collection_events(
+        collection_id=collection_id, limit=limit, offset=offset
+    )
+    return ReviewListResponse(
+        items=[_to_review_response(e) for e in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/collections/{collection_id}/reviews/export")
+def export_collection_reviews(collection_id: str, request: Request) -> Response:
+    exporter: AuditExportService = request.app.state.audit_export_service
+    bundle = exporter.build_jsonl_export(collection_id)
+    headers = {
+        "Content-Disposition": f'attachment; filename="review-audit-{bundle.collection_id}.jsonl"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "X-Export-Content-Sha256": bundle.content_sha256,
+        "X-Export-Record-Count": str(bundle.record_count),
+    }
+    return Response(
+        content=bundle.jsonl_bytes,
+        media_type="application/x-ndjson",
+        headers=headers,
+    )
 
 
 @router.get("/assets/{asset_id}/content")

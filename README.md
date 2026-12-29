@@ -18,17 +18,18 @@
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
-## Separate application track — Visual Retrieval & Review (`V0`–`V3` complete; `V4` not started)
+## Separate application track — Visual Retrieval & Review (`V0`–`V4` complete; `V5` not started)
 
-`V0` (`7a1a646`), `V1` (`72382e0`), `V2` (`c45a113`), and `V3` (deterministic hybrid visual retrieval engine, offline `DINOv2-small` CPU worker, immutable index generations; `53` S1 + `59` V2/V3 tests passing) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
+`V0` (`7a1a646`), `V1` (`72382e0`), `V2` (`c45a113`), `V3` (`035a486`), and `V4` (`VR-ADR-018` four-dimension pairwise human review workflow, append-only `0003_pairwise_reviews.sql`, sanitized `review_audit_export_v1` JSONL export, and React 19 / TypeScript 7.1 / Vite 8 frontend in `apps/visual_review_web/`; `53` S1 + `64` V2–V4 + `5` Vitest/RTL tests passing) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
 
+- [`docs/visual_retrieval/V4_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V4_IMPLEMENTATION_REPORT.md) — V4 `VR-ADR-018` ontology, `0003_pairwise_reviews.sql`, supersession/idempotency APIs, sanitized JSONL export, `apps/visual_review_web/` workstation UI, and test/build verification.
 - [`docs/visual_retrieval/V3_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V3_IMPLEMENTATION_REPORT.md) — V3 fingerprints, offline CPU DINOv2-small worker smoke test, bit-identical blocked Top-K, `rrf_k60_v1` hybrid union, immutable `0002_index_generations.sql`, CLI builder, and `/api/v1` retrieval routes.
 - [`docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md) — V2 backend foundation, `.runtime/visual-review-venv`, SQLite schema, validation, immutable copy-only storage, and ingestion API.
 - [`docs/visual_retrieval/V1_BASELINE_AUDIT.md`](docs/visual_retrieval/V1_BASELINE_AUDIT.md) — V1 S1 reuse matrix, DINOv2-small & S3 checksum audit, fresh Mac measurements, and resolved architecture baseline.
-- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions (`V4` next, not started).
-- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-024` and V4 open items (does not alter `OD-01`–`OD-31`).
+- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions (`V5` next, not started).
+- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-025` and V5 open items (does not alter `OD-01`–`OD-31`).
 
-> **Authorization note:** `V3` covers synthetic tests and read-only retrieval APIs only (no React UI, pairwise review workflow, VisA/TWIN ingestion, identity probabilities, downloads, release tags, visibility changes under `OD-22`, pushes, or public announcement). `V4` has **not** started.
+> **Authorization note:** `V4` covers local loopback workflows and synthetic tests only (no authentication, remote hosting, VisA/TWIN ingestion, identity probabilities, downloads, release tags, visibility changes under `OD-22`, pushes, or public announcement). `V5` has **not** started.
 
 ## Core research idea
 

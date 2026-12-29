@@ -1,10 +1,10 @@
 # System Architecture — Visual Retrieval & Review
 
-**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
 
-**Architecture style:** Local-first modular monolith with a separate embedding/index worker boundary.
+**Architecture style:** Local-first modular monolith with a separate embedding/index worker boundary and React/TypeScript SPA.
 
-**Status:** Design baseline only; no implementation or dependency installation is authorized by this document.
+**Status:** `V2`–`V4` local-first MVP implemented (`V0`–`V4` complete locally, not pushed); `V5` has not started.
 
 ## 1. Architecture principles
 
@@ -84,11 +84,11 @@ AdaptiveVision/
 │   └── visual_review/               # V2 synthetic test suite (.runtime/visual-review-venv)
 ├── requirements-visual-review*.lock # V2 isolated hash-pinned backend lockfiles
 ├── docs/visual_retrieval/           # product/architecture/audit authority
-├── apps/visual_review_web/          # future V4 React + TypeScript frontend (not started)
+├── apps/visual_review_web/          # V4 React 19 + TypeScript 7.1 + Vite 8 frontend (dist/ gitignored)
 └── ... existing research docs ...   # historical PatchCore / P8.6 sources of truth
 ```
 
-V2 implemented `src/adaptivevision/visual_review/` inside isolated `.runtime/visual-review-venv` (invoked with `PYTHONPATH=src` so `pip check` stays clean without altering root `pyproject.toml`). V3 added `retrieval/`, `worker/dinov2_worker.py` (executed offline in `.runtime/bdup-venv`), `indexing/`, `migrations/0002_index_generations.sql`, and pinned `numpy==2.5.5` + `scipy==1.18.1` in `requirements-visual-review.lock` (zero Torch/Transformers/FAISS in the API environment). The React/TypeScript frontend (`apps/visual_review_web/`) is deferred to V4.
+V2 implemented `src/adaptivevision/visual_review/` inside isolated `.runtime/visual-review-venv` (invoked with `PYTHONPATH=src` so `pip check` stays clean without altering root `pyproject.toml`). V3 added `retrieval/`, `worker/dinov2_worker.py` (executed offline in `.runtime/bdup-venv`), `indexing/`, `migrations/0002_index_generations.sql`, and pinned `numpy==2.5.5` + `scipy==1.18.1` in `requirements-visual-review.lock` (zero Torch/Transformers/FAISS in the API environment). V4 added `migrations/0003_pairwise_reviews.sql`, `repositories/reviews.py`, `services/review_service.py`, `services/audit_export_service.py`, `/api/v1` review/export routes, optional single-origin `spa_dist_dir` static serving (never swallowing `/api/*`), and the React/TypeScript/Vite frontend in `apps/visual_review_web/` (`package-lock.json` committed; `node_modules/` and `dist/` gitignored).
 
 The existing `src/adaptivevision/` namespace may later host small reusable, backend-agnostic primitives (canonical hashing, manifest validation). Do not turn it into an API/UI package or change its research semantics without a tested migration plan. A separate app package avoids dependency contamination.
 

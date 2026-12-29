@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.1 (V3-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md))
+**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
 
-**Status:** Ordered implementation plan. `V0`–`V3` are complete (local commits only, not pushed); **`V4` has NOT started** and requires separate authorization. Later phases retain their own gates.
+**Status:** Ordered implementation plan. `V0`–`V4` are complete (local commits only, not pushed); **`V5` has NOT started** and requires separate authorization. Later phases retain their own gates.
 
 ## 1. Track separation
 
@@ -20,13 +20,13 @@ V1 Baseline / reuse / environment audit       [DONE — 72382e0]
 V2 Safe ingestion + inventory + exact SHA-256 [DONE — c45a113]
           │
           ▼
-V3 Retrieval engine + offline DINOv2 worker + immutable indexes [DONE — 59 V2/V3 + 53 S1 tests passing]
+V3 Retrieval engine + offline DINOv2 worker + immutable indexes [DONE — 035a486]
           │
           ▼
-V4 Review workflow + append-only history + audit export [NEXT — not started]
+V4 Review workflow + React UI + append-only history + audit export [DONE — 64 V2–V4 + 53 S1 + 5 UI tests passing]
           │
           ▼
-V5 Evaluation harness + failure analysis + acceptance closure
+V5 Evaluation harness + failure analysis + acceptance closure [NEXT — not started]
           │
           ▼
 V6 Local packaging / demo hardening
@@ -80,7 +80,9 @@ V6 Local packaging / demo hardening
 
 **Exit criteria:** hash/embedding tests pass; chunked ranking matches reference; index asset order and descriptors reconcile; no NxN pair matrix; no automatic identity decisions; the model environment is isolated from the API environment; benchmark report describes resource use on the actual Mac.
 
-### V4 — Human review workflow
+### V4 — Human review workflow (completed on commit)
+
+**Outcome:** Implemented in `migrations/0003_pairwise_reviews.sql` (`user_version = 3`), `repositories/reviews.py`, `services/{review_service,audit_export_service}.py`, `/api/v1` review/export routes + optional single-origin `spa_dist_dir` serving, and React 19 / TypeScript 7.1 / Vite 8 frontend in `apps/visual_review_web/` ([`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md)). Resolved `VR-ADR-018` structured four-dimension ontology (`00_PRODUCT_SPECIFICATION.md` §5 reconciled), append-only `review_events` triggers, transactional supersession, idempotency, retrieval-snapshot preservation, deterministic sanitized JSONL export (`review_audit_export_v1`), and all seven workstation screens (`64` backend + `53` S1 + `5` Vitest/RTL tests passing, `tsc --noEmit` & `vite build` green). `V5` has **not** started.
 
 **Scope:** collection list, candidate queue, side-by-side viewer, independent retrieval evidence panel, relation ontology, rationale/evidence validation, append-only review events, supersession and audit history.
 

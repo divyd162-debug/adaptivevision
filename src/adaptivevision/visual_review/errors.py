@@ -101,3 +101,33 @@ class IndexCorruptError(VisualReviewError):
 class WorkerError(VisualReviewError):
     code = "WORKER_ERROR"
     http_status = 500
+
+
+class InvalidPairError(VisualReviewError):
+    code = "INVALID_PAIR"
+    http_status = 422
+
+
+class CrossCollectionPairError(VisualReviewError):
+    code = "CROSS_COLLECTION_PAIR"
+    http_status = 422
+
+
+class InvalidOntologyError(VisualReviewError):
+    code = "INVALID_ONTOLOGY"
+    http_status = 422
+
+
+class ReviewNotFoundError(VisualReviewError):
+    code = "REVIEW_NOT_FOUND"
+    http_status = 404
+
+
+class StaleSupersessionError(VisualReviewError):
+    code = "REVIEW_SUPERSESSION_CONFLICT"
+    http_status = 409
+
+
+class IdempotencyConflictError(VisualReviewError):
+    code = "IDEMPOTENCY_CONFLICT"
+    http_status = 409

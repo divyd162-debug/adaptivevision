@@ -1,10 +1,10 @@
 # Product Specification — AdaptiveVision Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)
+**Version:** 0.2 (V4-reconciled `VR-ADR-018` baseline; see [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
 
 **Date:** 29 December 2026
 
-**Status:** Product direction approved in conversation; detailed engineering choices are recommended defaults pending local reconciliation. This document authorizes specification work only, not code or data operations.
+**Status:** Product specification reconciled with the implemented `V2`–`V4` local-first MVP (`V0`–`V4` complete locally, not pushed). `V5` has **not** started and requires separate authorization.
 
 ## 1. Product summary
 
@@ -59,36 +59,54 @@ The first release will not:
 - Require FAISS, a hosted vector database, a paid API or a third-party LLM.
 - Provide production multi-user security or remote-hosted customer-data storage in the MVP.
 
-## 5. Relationship ontology (core product contract)
+## 5. Relationship ontology (core product contract — `VR-ADR-018`)
 
-A pair's relationship must be explicit. Store one symmetric relationship per unordered asset pair, with the reviewer choosing one of these values:
+> **V4 reconciliation (`VR-ADR-018`, 29 December 2026):** The earlier flat single-enum draft (which mixed deterministic file hashes with human product-model/physical-unit judgments and overloaded `different`) has been superseded by the four-dimension structured ontology below. Deterministic exact-byte and canonical decoded-pixel matches remain **retrieval evidence** in the snapshot (`retrieval_source = "retrieval"`); they are never silently inferred to be physical-unit identity.
 
-| Value | Meaning | What it does not imply |
+Every immutable pairwise review event (`review_event_v1`) stores one canonical unordered asset pair (`pair_key`) with all four explicit dimensions:
+
+| Dimension | Allowed enum values | Meaning |
 |---|---|---|
-| `exact_file_duplicate` | Original file bytes are identical (deterministic SHA-256 evidence). | It does not prove two separate physical captures. |
-| `decoded_pixel_duplicate` | Canonical decoded pixel arrays are identical under the recorded decode/orientation policy. | It does not prove capture provenance. |
-| `same_capture_or_derived` | Reviewer judges one image is the same capture or a derived variant (resize, crop, compression, benign edit). | It does not imply different-view identity. |
-| `same_product_model` | Images depict the same product/model/SKU family based on visible characteristics. | It does not imply the same physical unit. |
-| `same_physical_unit` | Reviewer judges both images depict the same physical unit, supported by identifiable evidence (e.g. serial/unique marks or traceable capture metadata). | It must not be inferred from high similarity alone. |
-| `different` | Reviewer judges the relevant identity level differs. | The reviewer must specify which level they assessed (model or physical unit) where relevant. |
-| `uncertain` | Evidence is insufficient or conflicting. | It must not be silently converted to a positive or negative match. |
-| `insufficient_image_quality` | Blur, occlusion, resolution or capture conditions prevent a judgment. | It is not a negative identity label. |
+| `assessment_quality` | `sufficient`, `insufficient_image_quality` | Whether the two images permit a meaningful visual comparison. |
+| `physical_unit_relationship` | `same`, `different`, `unknown` | Whether both images depict the same individual physical unit. |
+| `product_model_relationship` | `same`, `different`, `unknown` | Whether both images depict the same product model/type, independent of physical unit. |
+| `visual_relationship` | `similar`, `not_similar`, `unknown` | Reviewer's assessment of visual resemblance (never proof of physical identity). |
 
-### Review fields
+### Controlled evidence codes
 
-Each decision records:
-- `relation` from the enum above;
-- `assessed_identity_level`: `capture`, `product_model`, `physical_unit`, or `not_applicable`;
-- `evidence_level`: `deterministic_metadata`, `visible_unique_mark`, `traceable_metadata`, `visual_judgment_only`, or `insufficient`;
-- mandatory reviewer rationale for `same_physical_unit`, `uncertain`, `different`, and `insufficient_image_quality`;
-- optional evidence references (crop/region references, serial/mark notes, source record ID); do not require or store sensitive personal data;
-- reviewer identifier, timestamp, retrieval-run ID, candidate-pair ID and decision version.
+Reviewers select zero or more controlled codes (plus an optional `evidence_note` up to 1,000 chars and `rationale` up to 4,000 chars):
 
-`same_physical_unit` must be blocked unless `evidence_level` is `visible_unique_mark` or `traceable_metadata` and a non-empty rationale is supplied. This is a workflow safeguard, not a guarantee that the human decision is objectively correct.
+- `distinct_serial_or_identifier`
+- `distinct_physical_markings`
+- `unique_damage_or_wear`
+- `viewpoint_consistency`
+- `manufacturing_detail`
+- `packaging_or_label_evidence`
+- `insufficient_reference_evidence`
+- `other`
+
+No single evidence code automatically proves physical identity; the reviewer must explain the concrete observation in `rationale`.
+
+### Required semantic rules
+
+1. All four dimensions are explicitly persisted and validated on every API request and constrained in SQLite (`0003_pairwise_reviews.sql`).
+2. `unknown` is always a valid outcome; reviewers are never forced to guess and forms never default to `same`.
+3. `assessment_quality = insufficient_image_quality` requires `physical_unit_relationship = unknown`, `product_model_relationship = unknown`, and `visual_relationship = unknown`.
+4. `physical_unit_relationship = same` requires `assessment_quality = sufficient`, a non-empty `rationale`, and at least one supporting evidence code (excluding `insufficient_reference_evidence`).
+5. `physical_unit_relationship = different` requires `assessment_quality = sufficient` and a non-empty `rationale`.
+6. `product_model_relationship = same` or `different` requires `assessment_quality = sufficient` and a non-empty `rationale`.
+7. `physical_unit_relationship = same` cannot be combined with `product_model_relationship = different`.
+8. **Derived display descriptions (UI only, not separate DB enums):**
+   - `physical_unit_relationship = different` + `product_model_relationship = same` → **same product model, different physical units**;
+   - `visual_relationship = similar` + both identity dimensions `unknown` → **visually similar only**.
+9. Never infer `physical_unit_relationship` from raw-byte equality, decoded-pixel equality, `pHash`, `dHash`, `DINOv2` cosine similarity, or `RRF` rank.
+10. A `same` physical-unit decision is an auditable **human review assertion**, not automatically verified scientific ground truth.
+
+Each event also records `presented_query_asset_id`, `presented_candidate_asset_id`, `index_generation_id` (where available), `retrieval_source` (`retrieval` or `manual`), validated `retrieval_snapshot`, optional unverified `reviewer_label` (no authentication in V4), `supersedes_event_id`, `idempotency_key` (server-side only; excluded from exports), `schema_version`, and `created_at`.
 
 ### Transitivity and grouping
 
-Pairwise labels must not be automatically converted into transitive clusters. For example, `A same_product_model B` and `B same_product_model C` do not prove `A same_physical_unit C`. The MVP records pairwise relationships only. Any future group/cluster operation must be a separate feature with explicit relation type, conflict detection, reviewer confirmation and rollback history.
+Pairwise assertions must not be automatically converted into transitive clusters. For example, `A` and `B` sharing a product model while `B` and `C` share a product model does not prove `A` and `C` depict the same physical unit. The MVP records pairwise events only. Any future group/cluster operation must be a separate feature with explicit relation type, conflict detection, reviewer confirmation and rollback history.
 
 ## 6. Core user workflows
 

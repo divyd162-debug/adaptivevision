@@ -1,8 +1,8 @@
 # Data Model & API Contracts — Visual Retrieval & Review
 
-**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
 
-**Status:** V2 implemented `collections`, `assets`, and append-only `import_events` (`0001_initial.sql`, `user_version = 1`). V3 implemented `index_generations`, `index_generation_members` (immutable via triggers), `collection_active_index` (`0002_index_generations.sql`, `user_version = 2`), and the `/api/v1` retrieval endpoints (see [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md)). Review-decision tables and UI workflows remain deferred to V4.
+**Status:** V2 implemented `collections`, `assets`, and append-only `import_events` (`0001_initial.sql`, `user_version = 1`). V3 implemented `index_generations`, `index_generation_members` (immutable via triggers), `collection_active_index` (`0002_index_generations.sql`, `user_version = 2`), and `/api/v1` retrieval endpoints. V4 implemented `review_events` (append-only via `BEFORE UPDATE`/`BEFORE DELETE` triggers), `review_pair_current` (`0003_pairwise_reviews.sql`, `user_version = 3`), `VR-ADR-018` structured four-dimension review APIs, and `review_audit_export_v1` deterministic JSONL export (see [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md)).
 
 ## 1. Core entities
 
@@ -69,31 +69,17 @@ No user-provided path is concatenated into the storage root without path normali
 
 Do not store a derived `identity_probability` field in v1.
 
-### ReviewEvent
+### ReviewEvent (`VR-ADR-018` implemented in V4 — `review_event_v1`)
 
-- `review_event_id`, `candidate_pair_id`, `retrieval_run_id`
-- `reviewer_id` (local reviewer pseudonym/identity; do not expose private user info in exports by default)
-- `relation` (Product Specification §5 enum, expanded prospectively in V1 via `VR-ADR-018` — sync `00_PRODUCT_SPECIFICATION.md` §5 on owner approval prior to V4):
-  - `exact_file_duplicate` — deterministic original-byte SHA-256 match;
-  - `decoded_pixel_duplicate` — deterministic canonical decoded-pixel SHA-256 match;
-  - `same_capture_or_derived` — same capture or benign derived variant;
-  - `same_physical_unit` — same physical specimen (**blocked** unless `evidence_level` is `visible_unique_mark` or `traceable_metadata` with non-empty rationale);
-  - `different_physical_unit` — explicitly judged different physical units (rationale required);
-  - `same_product_model_different_physical_unit` — same product/model/SKU **and** explicitly judged different physical units (rationale required);
-  - `same_product_model` — same product/model/SKU with physical-unit identity unresolved (does not imply same physical unit);
-  - `visually_similar_only` — shared template, background, lighting, or coarse appearance without claiming same product model or physical unit;
-  - `different` — different at non-unit level (must specify `assessed_identity_level`: `capture` or `product_model`; use `different_physical_unit` for physical-unit non-identity);
-  - `uncertain` — insufficient or conflicting evidence (rationale required; never converted to positive/negative);
-  - `insufficient_image_quality` — blur, occlusion, resolution, or capture limits (rationale required; not a negative identity label).
-- `assessed_identity_level`
-- `evidence_level`
-- `rationale` (text with length limit)
-- `evidence_refs` (validated list of local artifact/region references; no arbitrary file URLs)
-- `created_at`
-- `supersedes_review_event_id` (nullable)
-- `supersession_reason` (required when superseding)
+> **Superseded flat-enum note:** V4 adopted the structured four-dimension `VR-ADR-018` ontology in `0003_pairwise_reviews.sql` and `repositories/reviews.py` (see [`00_PRODUCT_SPECIFICATION.md`](00_PRODUCT_SPECIFICATION.md) §5 and [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md)).
 
-The database must reject an update/delete of a historical `ReviewEvent` through application code. Corrections create a new row and preserve the old one.
+- `event_id` (UUID), `collection_id`, canonical unordered `pair_key = SHA256(b"adaptivevision:pair_key:v1\x00" + canonical_json([min(a, b), max(a, b)]))`, `asset_id_a`, `asset_id_b`, `presented_query_asset_id`, `presented_candidate_asset_id`;
+- `index_generation_id` (nullable), `retrieval_source` (`retrieval` | `manual`), validated `retrieval_snapshot_json` (preserves raw per-channel scores/distances, ranks, reasons, and optional `rrf_score`/`fusion_rank`; forbids `confidence`/`identity_probability`/`probability`/`auto_merge`);
+- `physical_unit_relationship` (`same` | `different` | `unknown`), `product_model_relationship` (`same` | `different` | `unknown`), `visual_relationship` (`similar` | `not_similar` | `unknown`), `assessment_quality` (`sufficient` | `insufficient_image_quality`);
+- `evidence_codes_json` (sorted subset of the 8 controlled codes), optional `evidence_note` (`<= 1,000` chars), `rationale` (`<= 4,000` chars; mandatory when required by `VR-ADR-018`), optional unverified `reviewer_label` (`<= 100` chars);
+- `supersedes_event_id` (must equal `review_pair_current.current_event_id` for same pair/collection when correcting), `idempotency_key` (`UNIQUE`, server-side only, excluded from exports), `request_payload_digest`, `schema_version` (`review_event_v1`), `created_at`.
+
+Database `CHECK` constraints enforce pair ordering, `insufficient_image_quality` → all three relations `unknown`, and `physical_unit_relationship = 'same'` ≠ `product_model_relationship = 'different'`. SQLite `BEFORE UPDATE` and `BEFORE DELETE` triggers enforce append-only immutability on `review_events`. Corrections insert a new row and move `review_pair_current.current_event_id` inside one `BEGIN IMMEDIATE` transaction.
 
 ## 4. Candidate generation invariants
 
@@ -151,6 +137,17 @@ Implemented in `src/adaptivevision/visual_review/api/routes.py` (`HTTP` never ex
 - `GET /api/v1/assets/{asset_id}/retrieval-candidates` — convenience GET returning the same validated, sanitized response.
 
 V3 error codes added: `INDEX_MISSING` (409), `INDEX_STALE` (409), `INDEX_CORRUPT` (500), `WORKER_ERROR` (500).
+
+### 5.3 Implemented V4 `/api/v1` routes (pairwise reviews & sanitized export)
+
+Implemented in `src/adaptivevision/visual_review/api/routes.py` and `services/{review_service,audit_export_service}.py`:
+- `POST /api/v1/reviews` — create an immutable review event (`201`) or superseding correction; idempotent replay returns `200` (`replayed: true`), mismatched payload returns `409 IDEMPOTENCY_CONFLICT`;
+- `GET /api/v1/reviews/pairs/{pair_key}` — current review plus full immutable pair history (`history`);
+- `GET /api/v1/collections/{collection_id}/reviews` — paginated current pair reviews (`limit` 1–200, `offset` >= 0);
+- `GET /api/v1/collections/{collection_id}/review-events` — paginated immutable review events (including superseded records);
+- `GET /api/v1/collections/{collection_id}/reviews/export` — deterministic sanitized JSONL (`application/x-ndjson`, `review_audit_export_v1`, manifest line + events sorted by `(pair_key, created_at, event_id)`, `X-Export-Content-Sha256` excluding `exported_at`, `X-Export-Record-Count`).
+
+V4 error codes added: `INVALID_PAIR` (422), `CROSS_COLLECTION_PAIR` (422), `INVALID_ONTOLOGY` (422), `REVIEW_NOT_FOUND` (404), `REVIEW_SUPERSESSION_CONFLICT` (409), `IDEMPOTENCY_CONFLICT` (409). Optional `spa_dist_dir` serves built Vite SPA files while returning JSON `404` for `/api` and `/api/*`.
 
 ## 6. Error contract
 
