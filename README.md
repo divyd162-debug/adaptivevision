@@ -18,17 +18,17 @@
 7. [`docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md`](docs/implementation/02_ANTIGRAVITY_MASTER_INSTRUCTIONS.md) — operating rules for Antigravity.
 8. [`docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md`](docs/prompts/01_INITIAL_GITHUB_PUBLICATION_PROMPT.md) — completed historical publication prompt (do not run again; retained for audit history, commit `38bd567df03803084d0e92fcf3944e05a86ce8f8`).
 
-## Separate application track — Visual Retrieval & Review (`V0`–`V1` complete; `V2` not started)
+## Separate application track — Visual Retrieval & Review (`V0`–`V2` complete; `V3` not started)
 
-`V0` specification integration (`7a1a646`) and `V1` baseline/reuse/environment audit (documentation-only) are complete on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
+`V0` (`7a1a646`), `V1` (`72382e0`), and `V2` (backend foundation & secure image ingestion; `53` S1 + `48` V2 tests passing) are complete locally on the active **separate application track**, not the resumed PatchCore `S4`–`S14` experiment. Option B research (`P8.2`–`P8.6`, `OD-30`/`OD-31`) remains complete and closed, VisA physical-instance identity evaluation was **not** completed, and no validated automatic identity-deduplication system exists.
 
-- [`docs/visual_retrieval/V1_BASELINE_AUDIT.md`](docs/visual_retrieval/V1_BASELINE_AUDIT.md) — V1 S1 reuse matrix, `.venv` / missing-`pytest` check, DINOv2-small & S3 checksum audit, fresh Mac measurements, and resolved architecture baseline.
+- [`docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md`](docs/visual_retrieval/V2_IMPLEMENTATION_REPORT.md) — V2 isolated `.runtime/visual-review-venv`, `VisualReviewAppConfig`, stdlib `sqlite3` schema/migrations, validation, immutable copy-only storage, loopback `/api/v1` API, and synthetic test results.
+- [`docs/visual_retrieval/V1_BASELINE_AUDIT.md`](docs/visual_retrieval/V1_BASELINE_AUDIT.md) — V1 S1 reuse matrix, DINOv2-small & S3 checksum audit, fresh Mac measurements, and resolved architecture baseline.
 - [`docs/visual_retrieval/00_PRODUCT_SPECIFICATION.md`](docs/visual_retrieval/00_PRODUCT_SPECIFICATION.md) — human-in-the-loop visual candidate retrieval and review scope, relationship ontology, and non-goals (not an automatic physical-unit identity classifier or merger).
-- [`docs/visual_retrieval/01_SYSTEM_ARCHITECTURE.md`](docs/visual_retrieval/01_SYSTEM_ARCHITECTURE.md) — V1-reconciled local-first modular architecture (`sqlite3`, single-origin loopback serving, external `DATA_ROOT` storage boundary).
-- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions (`V2` next, not started).
-- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-020` and V2 open items (does not alter `OD-01`–`OD-31`).
+- [`docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md`](docs/visual_retrieval/04_IMPLEMENTATION_ROADMAP.md) — ordered `V0`–`V7` milestones, exit criteria, and stop conditions (`V3` next, not started).
+- [`docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md`](docs/visual_retrieval/06_DECISIONS_AND_OPEN_ITEMS.md) — product-track `VR-ADR-001`–`VR-ADR-023` and V3/V4 open items (does not alter `OD-01`–`OD-31`).
 
-> **Authorization note:** `V0` and `V1` are documentation-only and **do not authorize implementation** (application code, dependency installation, dataset/model downloads, inference, experiments, release tags, repository visibility changes under `OD-22`, or public release/announcement) beyond whatever the owner has separately authorized for `V2`.
+> **Authorization note:** `V2` covers backend ingestion and synthetic tests only (no retrieval, embeddings, UI, dataset/model downloads, release tags, visibility changes under `OD-22`, pushes, or public announcement). `V3` has **not** started.
 
 ## Core research idea
 

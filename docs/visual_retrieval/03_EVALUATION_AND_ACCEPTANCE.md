@@ -2,7 +2,7 @@
 
 **Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
 
-**Status:** Evaluation design only. No dataset acquisition, model inference, pilot or benchmark run is authorized here.
+**Status:** Evaluation design baseline. V2 deterministic synthetic backend tests (`48` tests in `tests/visual_review/`) and S1 regression tests (`53` tests) are passing as of [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md). No dataset acquisition, model inference, pilot or retrieval benchmark run is authorized here.
 
 ## 1. Separate engineering validation from scientific identity claims
 

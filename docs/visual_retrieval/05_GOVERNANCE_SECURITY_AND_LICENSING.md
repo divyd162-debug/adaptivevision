@@ -44,9 +44,8 @@ No new dataset or weight download is authorized by this specification package.
 Assume imported images and archive contents may be malformed or adversarial.
 
 Required controls:
-- allow-list MIME/file signatures and decode using Pillow; do not trust filename extension alone;
-- support JPEG, PNG and WebP initially; other formats require explicit testing;
-- enforce configurable byte-size, width, height and total-pixel limits;
+- allow-list MIME/file signatures and decode using Pillow; do not trust filename extension alone (V2 enforces JPEG/PNG/WebP non-animated only, rejects mismatched extensions, ignores client HTTP MIME headers, rejects SVG/GIF/TIFF/PDF/archives);
+- enforce configurable byte-size, width, height and total-pixel limits (V2 accepted limits: `25 MiB`, `10,000 px` width/height, `25,000,000` pixels, `1` worker, no archive imports; `VR-ADR-021`);
 - reject decompression bombs, truncated files and invalid modes with explicit reason codes;
 - never execute embedded scripts/metadata or load pickle/joblib from imported assets;
 - normalize and validate paths; prevent `..`, absolute-path, symlink and archive zip-slip escapes;

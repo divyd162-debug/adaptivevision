@@ -30,6 +30,9 @@ This is a product-track decision sheet. It does not edit or supersede the histor
 | VR-ADR-018 | Expanded review ontology | **Proposed (V1 reconciliation — owner sync on `00_PRODUCT_SPECIFICATION.md` §5 prior to V4):** add explicit `different_physical_unit`, `same_product_model_different_physical_unit`, and `visually_similar_only` alongside existing enum values (`02_DATA_MODEL_AND_API_CONTRACTS.md` §3). | Resolves V0 overload of `different` and separates "same model, different unit" from "visually similar only". | Owner approval prior to V4 UI/DB lock. |
 | VR-ADR-019 | Local security & DB hygiene | **Decided (V1):** `127.0.0.1` loopback, `0700`/`0600` permissions, `PRAGMA foreign_keys=ON`, append-only DB triggers, Online Backup API / `VACUUM INTO`, `.gitignore` hardened with narrow fixture/UI-asset exceptions. | Defense-in-depth for hostile images & WAL integrity without premature multi-user auth complexity. | Remote deployment / multi-user mode (V7). |
 | VR-ADR-020 | Hashing / cache reuse | **Decided (V1):** reuse `adaptivevision.provenance.hashing` directly (add streaming `sha256_file` & `canonical_pair_key` wrappers); restrict `AtomicCache` to small/medium single-writer blobs behind validated `cache_dir`. | Avoids loading large originals/arrays in RAM (`AtomicCache` is in-memory) and avoids uncoordinated concurrent-writer races. | If multi-process caching becomes necessary. |
+| VR-ADR-021 | V2 import limits & archive exclusion | **Accepted (V2):** `25 MiB`, `10,000 px` width/height, `25,000,000` total pixels, `JPEG`/`PNG`/`WEBP` (non-animated only; `.jpg`/`.jpeg` aliases), `1` ingestion worker, **archive imports not supported**. | Conservative engineering safety bounds for an `8.0 GiB` RAM loopback MVP; not scientific thresholds. | Documented amendment + regression tests. |
+| VR-ADR-022 | V2 backend runtime isolation | **Accepted (V2):** isolated `.runtime/visual-review-venv` from hash-pinned `requirements-visual-review.lock` & `requirements-visual-review-dev.lock` (invoked with `PYTHONPATH=src` so root `pyproject.toml` stays untouched and `pip check` passes with zero PatchCore deps). | Keeps FastAPI/Uvicorn/multipart isolated from S1 `.venv`, `.runtime/bdup-venv`, and `.runtime/twin-venv`. | Packaging revisit in V3/V6. |
+| VR-ADR-023 | V2 storage, API & fixture scope | **Accepted (V2):** copy-only `originals/<sha256[:2]>/<asset_id>.<ext>` (`0700`/`0600`), exact-byte duplicates preserved as distinct rows with duplicate-candidate counts, single-`fd` `O_NOFOLLOW` SHA-256 verification before content streaming, no deletion endpoints, synthetic-only test fixtures (zero VisA/TWIN ingestion). | Preserves provenance, blocks symlink/path/corrupt reads, prevents premature data loss or dataset misuse. | V3/V4 milestones. |
 
 ## 2. Already established facts to carry forward
 
@@ -55,14 +58,18 @@ This is a product-track decision sheet. It does not edit or supersede the histor
 6. API DB layer — **decided**: stdlib `sqlite3` (`3.54.0`; `VR-ADR-005`).
 7. UI serving model — **decided**: single-origin FastAPI serving built SPA locally, Vite `/api/v1` proxy in dev (`VR-ADR-016`).
 
-**Open items carried into V2/V3 (resolve with evidence or owner input):**
-1. **Restore dev test tooling (`pytest`):** `requirements-dev.lock` is **not** installed in `.venv`; S1 tests must run and pass before V2 builds on `hashing.py` / `cache.py`.
-2. **App dependency isolation:** keep root `requirements.lock` untouched; decide exact app-API lockfile (`fastapi`, `uvicorn`, etc.) and keep embedding worker isolated in `.runtime/bdup-venv` (never mixed with `.runtime/twin-venv`).
-3. **Sync `00_PRODUCT_SPECIFICATION.md` §5 (`VR-ADR-018`):** owner approval to adopt the expanded relation enum (`same_product_model_different_physical_unit`, `different_physical_unit`, `visually_similar_only`) prior to V4.
-4. **Numeric import/pixel/storage limits:** confirm `max_file_bytes`, `max_width`, `max_height`, `max_pixels`, and archive-import scope before V2 ingest coding.
-5. **Representative benchmark targets:** measure import/index/search latency and RSS once V2/V3 workloads exist (on `8.0 GiB` RAM Mac with `3.63 GiB` baseline swap used).
-6. **First demo collection:** decide between deterministic synthetic fixtures only vs. also a local-only read-only VisA retrieval-stress index (never redistribute TWIN; never claim identity GT on VisA).
-7. **Standalone model manifest (optional):** consider adding non-Git `models/facebook_dinov2-small/SHA256SUMS.txt` alongside `process_bdup_manifest.json` in V3.
+**Resolved in V2 (see [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md)):**
+- `.venv` `requirements-dev.lock` (`pytest==9.2.0`) installed; `53/53` S1 tests passing.
+- Isolated `.runtime/visual-review-venv` created with hash-pinned `requirements-visual-review.lock` & `requirements-visual-review-dev.lock` (`pip check` clean; `48/48` V2 synthetic tests passing).
+- Numeric import limits and archive-import exclusion decided and enforced (`VR-ADR-021`).
+
+**Open items carried into V3/V4 (resolve with evidence or owner input):**
+1. **Sync `00_PRODUCT_SPECIFICATION.md` §5 (`VR-ADR-018`):** owner approval to adopt the expanded relation enum (`same_product_model_different_physical_unit`, `different_physical_unit`, `visually_similar_only`) prior to V4.
+2. **V3 retrieval contracts:** canonical decoded-pixel hashing spec, `pHash`/`dHash` channel implementation, `.runtime/bdup-venv` `DINOv2-small` worker isolation, blocked NumPy exact Top-K ranking, and immutable index-generation manifests.
+3. **Representative benchmark targets:** measure import/index/search latency and RSS once V3 workloads exist (on `8.0 GiB` RAM Mac).
+4. **First demo collection:** decide between deterministic synthetic fixtures only vs. also a local-only read-only VisA retrieval-stress index (never redistribute TWIN; never claim identity GT on VisA).
+5. **Standalone model manifest (optional):** consider adding non-Git `models/facebook_dinov2-small/SHA256SUMS.txt` alongside `process_bdup_manifest.json` in V3.
+6. **Packaging & test-client follow-up:** decide whether `visual_review` gains its own `pyproject.toml` and whether to adopt `httpx2` when updating dev locks.
 
 ## 4. Explicitly gated future decisions
 

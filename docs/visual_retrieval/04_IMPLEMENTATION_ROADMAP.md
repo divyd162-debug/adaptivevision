@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+**Version:** 0.1 (V2-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md))
 
-**Status:** Ordered implementation proposal. `V0` and `V1` (documentation-only audit & architecture baseline) are complete; **`V2` has NOT started** and requires separate authorization. Later phases retain their own gates.
+**Status:** Ordered implementation plan. `V0`, `V1`, and `V2` are complete (local commits only, not pushed); **`V3` has NOT started** and requires separate authorization. Later phases retain their own gates.
 
 ## 1. Track separation
 
@@ -14,13 +14,13 @@ This is a new application track. It does not resume the original PatchCore S4–
 V0 Specification integration & owner review   [DONE — 7a1a646]
           │
           ▼
-V1 Baseline / reuse / environment audit       [DONE — docs-only; pytest absent in .venv]
+V1 Baseline / reuse / environment audit       [DONE — 72382e0]
           │
           ▼
-V2 Safe ingestion + inventory + deterministic exact duplicates  [NEXT — not started]
+V2 Safe ingestion + inventory + exact SHA-256 [DONE — 48 V2 + 53 S1 tests passing]
           │
           ▼
-V3 Feature profiles + independent candidate retrieval channels
+V3 Feature profiles + independent candidate retrieval channels  [NEXT — not started]
           │
           ▼
 V4 Review workflow + append-only history + audit export
@@ -62,7 +62,9 @@ V6 Local packaging / demo hardening
 
 **Exit criteria:** verified baseline and exact file scope; no unresolved dependency conflict; measured storage headroom; model/index compatibility report; explicit plan for dependency isolation. Any actual install or environment mutation must be part of a scoped V1 implementation task and must remain project-local.
 
-### V2 — Safe ingest and exact-duplicate foundation
+### V2 — Safe ingest and exact-duplicate foundation (completed on commit)
+
+**Outcome:** Implemented in `src/adaptivevision/visual_review/` with isolated `.runtime/visual-review-venv` (`requirements-visual-review.lock`, `requirements-visual-review-dev.lock`, `pip check` clean) and documented in [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md). Unblocked `.venv` dev lock (`53/53` S1 tests passing); added strict `VisualReviewAppConfig`, stdlib `sqlite3` `0001_initial.sql` + transactional migrations + append-only triggers, fail-closed Pillow validation (`25 MiB`, `10,000×10,000`, `25M` px, JPEG/PNG/WebP non-animated, zero archives), immutable copy-only storage with streaming SHA-256 and DB/FS rollback cleanup, and loopback-only `/api/v1` routes (`48/48` V2 synthetic tests passing). Decoded-pixel hashing, `pHash`/`dHash`, and embeddings remain deferred to `V3`.
 
 **Scope:** supported image import, source manifest, stable asset IDs, SHA-256 byte hashes, canonical decoded-pixel hashing, thumbnail generation, strict validation, recoverable storage writes and collection inventory.
 

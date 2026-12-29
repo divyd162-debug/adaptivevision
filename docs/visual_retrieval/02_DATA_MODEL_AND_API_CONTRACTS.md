@@ -2,7 +2,7 @@
 
 **Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
 
-**Status:** Design only. Schemas are logical contracts reconciled in V1 (stdlib `sqlite3`, immutable copy-only store, proposed `review_ontology_v1_1`); final SQL DDL and Pydantic modules are created starting in V2.
+**Status:** V2 implemented the `collections`, `assets`, and append-only `import_events` SQLite tables (`0001_initial.sql`, `user_version = 1`) and the `/api/v1` ingestion routes (see [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md)). Retrieval/index/review-decision tables and endpoints remain design contracts for V3–V4.
 
 ## 1. Core entities
 
@@ -130,6 +130,18 @@ All endpoints are under `/api/v1`. Use typed Pydantic request/response schemas, 
 | `POST` | `/collections/{collection_id}/exports` | Create a sanitized audit export. |
 
 Long-running import/index actions should return a job/resource ID and a status URL. Do not depend on in-process ephemeral background tasks for durable work. The exact job mechanism is selected during implementation after measuring the MVP workload.
+
+### 5.1 Implemented V2 `/api/v1` routes (ingestion foundation)
+
+Actual V2 routes implemented in `src/adaptivevision/visual_review/api/routes.py` (`48` passing tests):
+- `GET /api/v1/healthz` — liveness, schema versions, loopback bind config (no paths);
+- `POST /api/v1/collections`, `GET /api/v1/collections`, `GET /api/v1/collections/{collection_id}`;
+- `POST /api/v1/collections/{collection_id}/assets` — single streaming multipart upload (client MIME ignored; canonical format validated; `25 MiB`, `10,000×10,000`, `25M` px, JPEG/PNG/WebP non-animated only; no archives);
+- `GET /api/v1/collections/{collection_id}/assets` — paginated assets with `exact_duplicate_candidate` and count;
+- `GET /api/v1/assets/{asset_id}` — metadata only (no `object_relpath` or local paths);
+- `GET /api/v1/assets/{asset_id}/content` — single-`fd` `O_NOFOLLOW` SHA-256-verified stream (`nosniff`, `no-store`, `ETag`).
+
+V2 error codes implemented: `COLLECTION_NOT_FOUND` (404), `ASSET_NOT_FOUND` (404), `IMPORT_LIMIT_EXCEEDED` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `IMAGE_DECODE_FAILED` (422), `IMAGE_PIXEL_LIMIT_EXCEEDED` (422), `VALIDATION_ERROR` (422), `STORAGE_ERROR` (500), `ASSET_INTEGRITY_ERROR` (500), `DATABASE_ERROR` (500), `INTERNAL_ERROR` (500).
 
 ## 6. Error contract
 

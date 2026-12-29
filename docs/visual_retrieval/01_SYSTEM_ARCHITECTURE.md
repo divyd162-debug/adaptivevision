@@ -78,15 +78,17 @@ Proposed application layout (subject to local tree inspection):
 ```text
 AdaptiveVision/
 ├── src/adaptivevision/              # existing S1 research/provenance package; preserve
-├── tests/                            # existing tests; preserve
-├── docs/visual_retrieval/            # new product/architecture authority
-├── apps/visual_review_api/           # new API application, isolated dependencies
-├── apps/visual_review_web/           # React + TypeScript frontend
-├── tools/visual_review/              # import/index/export CLI orchestration
-└── ... existing research docs ...    # historical PatchCore / P8.6 sources of truth
+│   └── visual_review/               # V2 backend (config, SQLite, validation, image store, FastAPI)
+├── tests/
+│   ├── test_*.py                    # existing S1 tests; preserve
+│   └── visual_review/               # V2 synthetic test suite (.runtime/visual-review-venv)
+├── requirements-visual-review*.lock # V2 isolated hash-pinned backend lockfiles
+├── docs/visual_retrieval/           # product/architecture/audit authority
+├── apps/visual_review_web/          # future V4 React + TypeScript frontend (not started)
+└── ... existing research docs ...   # historical PatchCore / P8.6 sources of truth
 ```
 
-Do not create this tree during the documentation-only task. Exact code layout is confirmed in V1 after inspecting the current tree and package boundaries.
+V2 implemented `src/adaptivevision/visual_review/` inside isolated `.runtime/visual-review-venv` (zero `numpy`/`scipy`/`scikit-learn`/`torch`/`faiss`; invoked with `PYTHONPATH=src` so `pip check` stays clean without altering root `pyproject.toml`). The React/TypeScript frontend (`apps/visual_review_web/`) is deferred to V4.
 
 The existing `src/adaptivevision/` namespace may later host small reusable, backend-agnostic primitives (canonical hashing, manifest validation). Do not turn it into an API/UI package or change its research semantics without a tested migration plan. A separate app package avoids dependency contamination.
 

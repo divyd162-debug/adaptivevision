@@ -1,0 +1,20 @@
+"""SQLite repositories for V2 collections, assets, and append-only import events."""
+
+from adaptivevision.visual_review.repositories.assets import AssetRecord, AssetRepository
+from adaptivevision.visual_review.repositories.collections import (
+    CollectionRecord,
+    CollectionRepository,
+)
+from adaptivevision.visual_review.repositories.events import (
+    ImportEventRecord,
+    ImportEventRepository,
+)
+
+__all__ = [
+    "AssetRecord",
+    "AssetRepository",
+    "CollectionRecord",
+    "CollectionRepository",
+    "ImportEventRecord",
+    "ImportEventRepository",
+]
