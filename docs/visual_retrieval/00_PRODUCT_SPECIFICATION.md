@@ -1,7 +1,9 @@
 # Product Specification — AdaptiveVision Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)  
-**Date:** 29 December 2026  
+**Version:** 0.1 (proposed baseline)
+
+**Date:** 29 December 2026
+
 **Status:** Product direction approved in conversation; detailed engineering choices are recommended defaults pending local reconciliation. This document authorizes specification work only, not code or data operations.
 
 ## 1. Product summary

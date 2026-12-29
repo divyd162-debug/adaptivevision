@@ -1,6 +1,7 @@
 # Governance, Security & Licensing — Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)  
+**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+
 **Status:** Governance proposal; rights and release decisions remain explicit gates.
 
 ## 1. Scientific and claim governance
@@ -23,14 +24,15 @@ Any future claim about physical-unit retrieval requires a suitable, independentl
 
 - **VisA:** the project source register identifies the dataset under CC BY 4.0. Preserve attribution and license metadata. Existing VisA artifacts are for local engineering/retrieval stress tests only unless a specific identity label is provided and independently validated. Do not claim physical-instance ground truth from VisA.
 - **TWIN:** P8.6 records an MIT declaration in Hugging Face dataset metadata without a standalone LICENSE file; the GitHub code repository has `license: None` and no LICENSE; checkpoints have a separate CC-BY-NC-4.0 note. Do not redistribute TWIN data/checkpoints, bundle them in a demo, or assume the dataset license resolves every related component. Any future use beyond previously performed analysis requires a fresh rights/terms review by the owner.
-- **DINOv2-small:** the previous S3 record pins `facebook/dinov2-small` at `ed25f3a31f01632728cabb09d1542f84ab7b0056` and records Apache-2.0. Verify the exact local model artifact against its manifest and current license metadata before reuse. No fresh model download is authorized in V0.
+- **DINOv2-small:** the previous S3 record pins `facebook/dinov2-small` at `ed25f3a31f01632728cabb09d1542f84ab7b0056` and records Apache-2.0. V1 re-verified local file sizes and SHA-256s read-only (`model.safetensors` `88,249,960` B, `ae1e99fc...`; `config.json`, `preprocessor_config.json` match `process_bdup_manifest.json`; no weights loaded, no standalone `model_manifest.json` present yet). No fresh model download is authorized.
 
 No new dataset or weight download is authorized by this specification package.
 
 ## 3. Local data protection
 
-- Store images and derived artifacts under an external `DATA_ROOT` outside the Git repository.
-- Verify `DATA_ROOT` exists, is not a symlink, resolves outside the repo and has adequate free space before any write.
+- Store images and derived artifacts under an external `DATA_ROOT` outside the Git repository (V1 verified `$HOME/Datasets/AdaptiveVision` exists, is not a symlink, and sits outside the repo; S3 archive/audit files carry mode `0600` and extracted VisA files `0644`).
+- Enforce restrictive permissions on new application data: directories `0700`, SQLite DB (`-wal`/`-shm`) and managed original files `0600`.
+- Verify `DATA_ROOT` exists, is not a symlink, resolves outside the repo and has adequate free space before any write (`81.071 GB` decimal free as of `2026-12-29T16:18:08Z`; `25.0 GB` decimal hard stop).
 - Keep original source bytes immutable; derived data are versioned artifacts.
 - Do not store arbitrary external URLs as active image sources; local paths are resolved through opaque storage keys.
 - Do not emit home-directory paths, hostnames, usernames, credentials or local absolute paths in public/exported artifacts.
@@ -58,12 +60,13 @@ Required controls:
 Local MVP:
 - bind to `127.0.0.1` by default; do not listen on public interfaces;
 - no unauthenticated remote network access;
-- strict CORS allowlist for local frontend origin;
+- single-origin serving in local production mode (FastAPI serves built SPA); Vite dev server proxies `/api/v1` during development — **never** enable wildcard CORS (`*`);
 - CSRF protection for cookie-authenticated state-changing endpoints if cookies are used; otherwise prefer a local session/token design that does not expose credentials to logs;
 - bounded request and upload sizes;
 - rate limits for expensive import/index/export endpoints;
-- no secrets in source, logs, traces, screenshots or test fixtures;
-- safe error responses without stack traces or filesystem details.
+- no secrets, credentials, usernames, or absolute home-directory paths in source, logs, traces, screenshots or test fixtures;
+- safe error responses without stack traces or filesystem details;
+- SQLite `PRAGMA foreign_keys = ON`, append-only audit/review triggers, and hot backups exclusively via SQLite Online Backup API / `VACUUM INTO` (never raw `cp` on an active WAL DB).
 
 Remote hosting is out of scope until a separate security review and owner gate.
 

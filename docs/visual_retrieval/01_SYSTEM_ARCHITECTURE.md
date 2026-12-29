@@ -1,7 +1,9 @@
 # System Architecture — Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)  
-**Architecture style:** Local-first modular monolith with a separate embedding/index worker boundary.  
+**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+
+**Architecture style:** Local-first modular monolith with a separate embedding/index worker boundary.
+
 **Status:** Design baseline only; no implementation or dependency installation is authorized by this document.
 
 ## 1. Architecture principles
@@ -56,18 +58,18 @@ The API is the control plane and review/audit interface. The index worker perfor
 |---|---|---|
 | Language | Python 3.12 for backend/core; TypeScript for UI | Matches existing root package requirement `>=3.12,<3.13`. |
 | API | FastAPI + Pydantic v2 | Typed request/response contracts; local OpenAPI. Install only in an app-specific environment or optional extra. |
-| UI | React + TypeScript + Vite | Review queue, image comparison, filters and audit timeline. Keep UI separate from Python package. |
-| Database | SQLite for single-user MVP | Low operational overhead; one reviewer at a time. Use a repository layer and explicit migrations so PostgreSQL can be evaluated later. |
-| Persistence | SQLAlchemy 2.x or a thin typed SQLite repository | Choose after the V1 dependency/reuse audit; do not add an ORM solely by habit. |
+| UI | React + TypeScript + Vite (pre-existing host `node v22.19.0`, `npm 10.9.3`) | Review queue, image comparison, filters and audit timeline. Keep UI separate from Python package. In dev, Vite proxies `/api/v1` to loopback FastAPI; in local production mode, FastAPI serves the built SPA bundle on a single loopback origin (`127.0.0.1`). |
+| Database | SQLite (`3.54.0` bundled in `.venv` CPython `3.12.16`) for single-user MVP | Low operational overhead on `8.0 GiB` RAM; one reviewer at a time. Database stored strictly outside Git (`0600` mode). Use a typed repository layer and forward-only migrations so PostgreSQL can be evaluated later. |
+| Persistence | **Standard-library `sqlite3`** (selected in V1; see `VR-ADR-005`) | Zero added ORM dependency, native `STRICT` tables, `PRAGMA foreign_keys=ON`, WAL mode, `BEGIN IMMEDIATE`, Online Backup API, and straightforward SQL auditability. Revisit an ORM only if query complexity justifies it. |
 | Image decoding | Pillow, existing root dependency | Strict limits, EXIF orientation policy, canonical RGB decode for derived pixels. |
 | Numerical retrieval | NumPy exact chunked cosine search | Avoid a vector DB/FAISS in the first release; collection size is modest and the actual workload must be benchmarked. |
 | Perceptual hashes | Existing pHash/dHash implementation only after provenance and code review | Distances remain separate evidence channels; shared-template collapse is already observed in VisA. |
-| Visual embedding | `facebook/dinov2-small`, pinned revision already used in S3 (`ed25f3a31f01632728cabb09d1542f84ab7b0056`), 384-D CLS descriptor | Existing checkpoint is Apache-2.0 according to prior project verification. The local artifact must still be checksum-verified before reuse. No new download is authorized here. |
-| Model runtime | Isolated embedding worker environment | Keep PyTorch/Transformers separate from the API environment; no Torch dependency imported at API startup. |
+| Visual embedding | `facebook/dinov2-small`, pinned revision already used in S3 (`ed25f3a31f01632728cabb09d1542f84ab7b0056`), 384-D CLS descriptor | Verified in V1 (`model.safetensors` `88,249,960` B, SHA-256 `ae1e99fc...`; `config.json`, `preprocessor_config.json` match `process_bdup_manifest.json`; license `Apache-2.0`; no weights loaded in V1). No new download is authorized here. |
+| Model runtime | Isolated embedding worker environment (`.runtime/bdup-venv` candidate: `torch==2.16.0`, `transformers==5.27.1`, `safetensors==0.8.0`, `numpy==2.5.5`, `pillow==12.3.0`, zero FAISS) | Keep PyTorch/Transformers separate from the API environment; no Torch dependency imported at API startup. Do not mix with `.runtime/twin-venv` (`numpy==2.6.0`, `pillow==13.0.0`). |
 | Test | pytest backend; Vitest/RTL frontend; Playwright smoke tests later | Unit/contract tests first; browser E2E after stable API/UI. |
-| Packaging | Local CLI + local API + Vite UI | Local-first MVP. Remote deployment is a separate security/storage gate. |
+| Packaging | Local CLI + single-origin loopback FastAPI serving built Vite SPA (dev: Vite proxy) | Local-first MVP. Remote deployment is a separate security/storage gate. |
 
-**Dependency rule:** Do not modify the existing root `requirements.lock` as part of the first documentation integration. Decide whether API dependencies belong in an app-specific lock or an explicit optional extra only after the V1 audit. Do not silently add FAISS or PyTorch to the main environment.
+**Dependency rule:** Do not modify the existing root `requirements.lock` as part of documentation work. Keep FastAPI/UI dependencies in app-specific lockfiles isolated from both root `.venv` and `.runtime/bdup-venv` (`VR-ADR-011`). Note V1 found `pytest` is **not** installed in `.venv` (`requirements-dev.lock` not installed); restoring dev test tooling is a V2 entry prerequisite. Do not silently add FAISS or PyTorch to the main environment.
 
 ## 4. Repository boundaries
 
@@ -105,7 +107,7 @@ For each image, compute independent signals:
 3. **pHash and dHash:** 64-bit descriptors; use Hamming distance. Candidate thresholds are configuration for retrieval only and must be chosen by observed workload/evaluation, never treated as merge thresholds.
 4. **DINOv2-small CLS:** pinned 384-D FP32 L2-normalized image descriptor. Cosine similarity is candidate evidence, not physical-instance verification.
 
-Each channel generates its own ranked list. The first release should **not** collapse them into one probability or one undocumented weighted score. The union of channel Top-K results is deduplicated by unordered asset pair while preserving each channel's rank and raw score/distance.
+Each channel generates its own ranked list. The first release should **not** collapse them into one probability or one undocumented weighted score. The union of channel Top-K results is deduplicated by unordered asset pair while preserving each channel's rank and raw score/distance. An optional deterministic display order may use a versioned Reciprocal Rank Fusion (RRF) key, strictly documented as a queue-ordering aid rather than a confidence score or identity probability.
 
 ### 5.3 Search
 
@@ -138,8 +140,8 @@ Example only; the exact root is discovered and verified by the local agent, not 
 ```text
 $DATA_ROOT/visual_review/
   collections/<collection_id>/
-    originals/<asset_id>.<ext>
-    thumbnails/<asset_id>.webp
+    originals/<aa>/<asset_id>.<ext>       # mode 0600 files, 0700 dirs; copy-only immutable originals
+    thumbnails/<aa>/<asset_id>.webp
     canonical/<asset_id>.rgb.bin          # optional; only if justified
     hashes/<profile_id>.jsonl
     embeddings/<model_profile_id>/part-*.npy
@@ -148,11 +150,11 @@ $DATA_ROOT/visual_review/
       manifest.json
       checksums.sha256
     exports/<export_id>/
-  database/visual_review.sqlite3
+  database/visual_review.sqlite3          # mode 0600 (+ -wal/-shm)
   temp/
 ```
 
-Prefer not to duplicate decoded RGB arrays if deterministic re-decode is cheap. If canonical pixels or thumbnails are cached, include transform/version/hash in their provenance. Use atomic writes and checksums for manifests and large artifacts. Temporary files must be on the same volume as their atomic destination where atomic rename is required, and cleanup must be in `finally` blocks.
+Prefer not to duplicate decoded RGB arrays if deterministic re-decode is cheap. If canonical pixels or thumbnails are cached, include transform/version/hash in their provenance. Use streaming atomic two-phase writes and checksums for originals, manifests, and large artifacts (the S1 `AtomicCache` helper is in-memory and lacks cross-process locking, so restrict its reuse to small/medium single-writer metadata blobs; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md) §3). Temporary files must be on the same volume as their atomic destination where atomic rename is required, and cleanup must be in `finally` blocks.
 
 ## 8. Index-generation contract
 

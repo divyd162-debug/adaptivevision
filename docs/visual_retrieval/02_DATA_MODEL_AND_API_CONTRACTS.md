@@ -1,7 +1,8 @@
 # Data Model & API Contracts — Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)  
-**Status:** Design only. Schemas are logical contracts; final implementation types and DB migrations are selected after V1 repository/environment inspection.
+**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+
+**Status:** Design only. Schemas are logical contracts reconciled in V1 (stdlib `sqlite3`, immutable copy-only store, proposed `review_ontology_v1_1`); final SQL DDL and Pydantic modules are created starting in V2.
 
 ## 1. Core entities
 
@@ -72,7 +73,18 @@ Do not store a derived `identity_probability` field in v1.
 
 - `review_event_id`, `candidate_pair_id`, `retrieval_run_id`
 - `reviewer_id` (local reviewer pseudonym/identity; do not expose private user info in exports by default)
-- `relation` (Product Specification §5 enum)
+- `relation` (Product Specification §5 enum, expanded prospectively in V1 via `VR-ADR-018` — sync `00_PRODUCT_SPECIFICATION.md` §5 on owner approval prior to V4):
+  - `exact_file_duplicate` — deterministic original-byte SHA-256 match;
+  - `decoded_pixel_duplicate` — deterministic canonical decoded-pixel SHA-256 match;
+  - `same_capture_or_derived` — same capture or benign derived variant;
+  - `same_physical_unit` — same physical specimen (**blocked** unless `evidence_level` is `visible_unique_mark` or `traceable_metadata` with non-empty rationale);
+  - `different_physical_unit` — explicitly judged different physical units (rationale required);
+  - `same_product_model_different_physical_unit` — same product/model/SKU **and** explicitly judged different physical units (rationale required);
+  - `same_product_model` — same product/model/SKU with physical-unit identity unresolved (does not imply same physical unit);
+  - `visually_similar_only` — shared template, background, lighting, or coarse appearance without claiming same product model or physical unit;
+  - `different` — different at non-unit level (must specify `assessed_identity_level`: `capture` or `product_model`; use `different_physical_unit` for physical-unit non-identity);
+  - `uncertain` — insufficient or conflicting evidence (rationale required; never converted to positive/negative);
+  - `insufficient_image_quality` — blur, occlusion, resolution, or capture limits (rationale required; not a negative identity label).
 - `assessed_identity_level`
 - `evidence_level`
 - `rationale` (text with length limit)
@@ -150,9 +162,19 @@ Errors must not leak filesystem paths, stack traces, secret values, or raw uploa
 - A review event and related audit event are one DB transaction.
 - Export writes to a unique temporary generation, verifies all files, then atomically publishes the final export manifest.
 
+### 7.1 SQLite persistence contract (V1 decision `VR-ADR-005`)
+
+- **Driver:** Python standard-library `sqlite3` (`3.54.0` verified in `.venv` CPython `3.12.16`); no ORM in MVP.
+- **Location & permissions:** `$DATA_ROOT/visual_review/database/visual_review.sqlite3` (strictly outside Git, non-symlink parent dir `0700`, DB and `-wal`/`-shm` files `0600`).
+- **Required connection PRAGMAs:** `foreign_keys = ON`, `journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, `temp_store = MEMORY` (bounded by small temp sets) or `FILE` inside `$DATA_ROOT/visual_review/temp/`.
+- **Concurrency & transactions:** single-user loopback MVP; serialize write transactions with `BEGIN IMMEDIATE` and keep transactions short (no image decoding, hashing, or subprocess calls inside a write lock).
+- **Migrations:** forward-only numbered SQL files tracked by `PRAGMA user_version` (never auto-drop or silently mutate historical `ReviewEvent` rows).
+- **Backup & recovery:** hot backups via SQLite Online Backup API or `VACUUM INTO` to a new timestamped file outside Git (never copy an active WAL DB with raw `cp`), paired with checksum verification before restoring.
+- **Immutability enforcement:** enforce append-only `ReviewEvent` and `AuditEvent` both in repository code and via SQLite `BEFORE UPDATE`/`BEFORE DELETE` `RAISE(ABORT, ...)` triggers.
+
 ## 8. JSON and serialization
 
-Reuse the existing `adaptivevision.provenance.hashing` canonical JSON helpers only after V1 confirms the current public API and tests. For any new canonicalization, specify UTF-8 encoding, key order, separators, numeric handling, non-finite rejection and Unicode behavior. Never serialize Python objects with `pickle` for persistent artifacts.
+V1 verified `adaptivevision.provenance.hashing` (`normalize_json_value`, `canonical_json_bytes`, `parse_strict_json_bytes`, `sha256_bytes`, `derive_cache_key`) directly in `src/adaptivevision/provenance/hashing.py` (see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md) §3). Reuse those helpers for JSON metadata, provenance digests, and cache keys; note `sha256_bytes` is in-memory only, so V2 must add streaming chunked `sha256_file(path, chunk_size)` and `canonical_pair_key(a, b)` wrappers without modifying `hashing.py`. Keep JSON integers within IEEE-754 safe bounds (`<= 2^53 - 1`) or encode IDs as strings for UI compatibility. Never serialize Python objects with `pickle` for persistent artifacts.
 
 ## 9. Export contract
 

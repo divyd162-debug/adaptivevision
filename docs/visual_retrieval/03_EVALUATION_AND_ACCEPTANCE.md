@@ -1,6 +1,7 @@
 # Evaluation & Acceptance — Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)  
+**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+
 **Status:** Evaluation design only. No dataset acquisition, model inference, pilot or benchmark run is authorized here.
 
 ## 1. Separate engineering validation from scientific identity claims
@@ -17,7 +18,7 @@ Passing engineering tests does not validate physical-unit identity recognition.
 ### Existing project artifacts
 
 - **VisA:** suitable for testing pipeline scale, repeated industrial templates, category-level similarity and failure modes. Existing P8.3 analyses show that perceptual hashes can collapse shared-template photography, and global DINOv2 similarity can be high for distinct images. The project did not complete manual physical-instance adjudication. Therefore VisA is **not an identity-ground-truth dataset** for this application.
-- **TWIN:** its authors intend same physical-object-instance matching, but the released row-level data does not independently expose ASIN/listing/reviewer/serial identifiers needed to verify serial-level physical-unit identity. Its operational construction uses product listings, customer review imagery and synthetic negatives. It can only support claims tied to its documented pair-verification construct and licensing review; it must not be presented as independently verified physical-unit ground truth.
+- **TWIN:** `OD-31` documents four distinct evidence layers: (1) author-defined *"same physical object instance"* construct, (2) operational construction from de-duplicated Amazon product listings, customer-review imagery, and CLIP/DreamBooth negatives, (3) binary GRPO `yes/no` supervision, and (4) released Parquet row identifiers that do **not** expose ASIN/listing/reviewer/serial IDs needed to independently verify serial-level physical-unit identity (`1,836` vs. `1,212` gap `624` unmapped). It is neither *"SKU-only"* nor independently verified physical-unit ground truth; its three license surfaces require care and TWIN data must not be bundled or redistributed.
 - **v3 1,602-pair packet:** enriched candidate sample; 0/1,602 manually adjudicated in the P8.6 handoff context. It is not a labelled identity benchmark.
 
 ### Acceptable future evaluation data
@@ -94,7 +95,7 @@ Synthetic reviewer labels or one developer's own decisions do not establish real
 
 ### C. Review and audit
 
-- All allowed relation enums validate; invalid values are rejected.
+- All allowed relation enums validate (including `same_physical_unit`, `different_physical_unit`, `same_product_model_different_physical_unit`, `visually_similar_only`, `uncertain`, and `insufficient_image_quality` under `VR-ADR-018`); invalid values are rejected.
 - `same_physical_unit` cannot be saved without allowed evidence level and rationale.
 - `uncertain` and `insufficient_image_quality` remain valid first-class outcomes.
 - A decision save creates one immutable review event and one audit record transactionally.
@@ -118,7 +119,7 @@ Synthetic reviewer labels or one developer's own decisions do not establish real
 
 ## 7. Performance and resource acceptance
 
-Do not guess hardware performance targets. The local V1 audit must remeasure RAM, swap pressure, free disk, CPU/MPS availability and actual artifact sizes. Then define representative workload sizes and record:
+Do not guess hardware performance targets. V1 recorded fresh read-only baseline measurements at `2026-12-29T16:18:08Z` in [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md) §6 (macOS `26.6.2` arm64 `Mac14,2`, `8` CPUs, `8.0 GiB` physical RAM, `3,625.62 / 4,096.00 MiB` swap used, `81.071 GB` decimal free disk on `/System/Volumes/Data`). MPS was not re-probed in V1 (avoided importing `torch`). Throughput and latency targets must be measured once V2/V3 workloads exist:
 - import throughput and peak memory;
 - embedding throughput per device/batch size;
 - exact Top-K query latency at several collection sizes;

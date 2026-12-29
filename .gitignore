@@ -67,3 +67,49 @@ env/
 *.partial
 *.lock.tmp
 *.tmp_eval_*
+
+# Local application databases (V1 hardening; keep outside Git)
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Local application storage, uploads, exports, caches, and run outputs
+/uploads/
+/exports/
+/object_store/
+/image_store/
+/local_store/
+/storage/
+/runs/
+/caches/
+/cache/
+/temp/
+/.cache/
+
+# Frontend local dependencies and build outputs (future V4 UI)
+node_modules/
+apps/*/dist/
+
+# PDFs and locally generated/dataset images (narrow exceptions preserve small approved fixtures & UI assets)
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.tiff
+*.tif
+*.bmp
+*.gif
+!tests/fixtures/**
+!apps/visual_review_web/public/**
+!apps/visual_review_web/src/assets/**
+!docs/assets/**

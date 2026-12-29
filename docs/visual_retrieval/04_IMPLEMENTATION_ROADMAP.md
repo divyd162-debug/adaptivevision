@@ -1,7 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.1 (proposed baseline)  
-**Status:** Ordered implementation proposal. Only specification/architecture work is currently authorized by this package. Later phases retain their own gates.
+**Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
+
+**Status:** Ordered implementation proposal. `V0` and `V1` (documentation-only audit & architecture baseline) are complete; **`V2` has NOT started** and requires separate authorization. Later phases retain their own gates.
 
 ## 1. Track separation
 
@@ -10,13 +11,13 @@ This is a new application track. It does not resume the original PatchCore S4–
 ## 2. Milestone graph
 
 ```text
-V0 Specification integration & owner review
+V0 Specification integration & owner review   [DONE — 7a1a646]
           │
           ▼
-V1 Baseline / reuse / environment audit (read-only first)
+V1 Baseline / reuse / environment audit       [DONE — docs-only; pytest absent in .venv]
           │
           ▼
-V2 Safe ingestion + inventory + deterministic exact duplicates
+V2 Safe ingestion + inventory + deterministic exact duplicates  [NEXT — not started]
           │
           ▼
 V3 Feature profiles + independent candidate retrieval channels
@@ -35,7 +36,7 @@ V6 Local packaging / demo hardening
 
 ## 3. Milestones and exit criteria
 
-### V0 — Specification integration (current)
+### V0 — Specification integration (completed — `7a1a6466ff401c26e84080c0233a3cc1eb21a661`)
 
 **Scope:** reconcile this package with the complete P8.6 handoff and current repository; integrate only the new `docs/visual_retrieval/` documents; update the document map/roadmap with a clear separate-track link only if the local agent proves there is no conflict. Preserve historical docs and existing S1 code.
 
@@ -45,7 +46,9 @@ V6 Local packaging / demo hardening
 
 **Exit criteria:** docs cross-links valid; all assumptions/open decisions explicit; local diff contains only approved documentation paths; no checksum/history changes outside the intended docs and manifest. Stop for owner review.
 
-### V1 — Baseline, reuse and environment audit
+### V1 — Baseline, reuse and environment audit (completed on commit — docs-only)
+
+**Outcome:** Completed in [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md) (`2026-12-29T16:18:08Z`): Git/tag/manifest baseline verified; S1 modules audited (`hashing.py` reusable as-is with streaming wrappers, `cache.py` reusable with adapter for small/medium single-writer blobs, `RuntimeConfig` pattern reusable in separate app config); `.venv` `pip check` clean (`sqlite3 3.54.0`), **`pytest` absent** (S1 tests NOT executed — V2 entry blocker); DINOv2-small & S3 artifact SHA-256s verified read-only (zero weight load / image decode / `.npy` load); machine baseline measured (`8.0 GiB` RAM, `3.63 GiB` swap used, `81.071 GB` free disk); `VR-ADR-005` and `VR-ADR-014`–`VR-ADR-020` recorded; `.gitignore` hardened; V0 trailing whitespace resolved. **V2 entry prerequisites:** restore `requirements-dev.lock` (`pytest`) to run S1 tests, approve `VR-ADR-018` ontology sync on `00_PRODUCT_SPECIFICATION.md` §5, and define explicit upload/pixel limits.
 
 **Scope:** inspect current Git baseline, working tree, Python environments, dependency locks, S1 config/provenance APIs, external `DATA_ROOT`, P8.6 inventory and S3 artifact manifests; measure current RAM/swap/disk and MPS status; verify local DINOv2 model file and preprocessing config if reuse is desired.
 
