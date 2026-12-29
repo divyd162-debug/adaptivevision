@@ -14,7 +14,11 @@ from adaptivevision.visual_review.api.routes import router as v1_router
 from adaptivevision.visual_review.config import VisualReviewAppConfig
 from adaptivevision.visual_review.database import initialize_database
 from adaptivevision.visual_review.errors import VisualReviewError
-from adaptivevision.visual_review.services import CollectionService, IngestionService
+from adaptivevision.visual_review.services import (
+    CollectionService,
+    IngestionService,
+    RetrievalService,
+)
 
 logger = logging.getLogger("adaptivevision.visual_review")
 
@@ -33,16 +37,18 @@ def create_app(config: VisualReviewAppConfig) -> FastAPI:
         app.state.config = config
         app.state.collection_service = CollectionService(config)
         app.state.ingestion_service = IngestionService(config)
+        app.state.retrieval_service = RetrievalService(config)
         yield
 
     app = FastAPI(
         title="AdaptiveVision Visual Retrieval & Review API",
-        version="0.2.0",
+        version="0.3.0",
         lifespan=lifespan,
     )
     app.state.config = config
     app.state.collection_service = CollectionService(config)
     app.state.ingestion_service = IngestionService(config)
+    app.state.retrieval_service = RetrievalService(config)
 
     @app.exception_handler(VisualReviewError)
     async def _handle_domain_error(

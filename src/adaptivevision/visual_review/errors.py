@@ -81,3 +81,23 @@ class AssetIntegrityError(VisualReviewError):
 class DatabaseError(VisualReviewError):
     code = "DATABASE_ERROR"
     http_status = 500
+
+
+class IndexMissingError(VisualReviewError):
+    code = "INDEX_MISSING"
+    http_status = 409
+
+
+class IndexStaleError(VisualReviewError):
+    code = "INDEX_STALE"
+    http_status = 409
+
+
+class IndexCorruptError(VisualReviewError):
+    code = "INDEX_CORRUPT"
+    http_status = 500
+
+
+class WorkerError(VisualReviewError):
+    code = "WORKER_ERROR"
+    http_status = 500

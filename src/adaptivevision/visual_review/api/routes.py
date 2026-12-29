@@ -13,6 +13,8 @@ from adaptivevision.visual_review.services import (
     AssetWithDuplicateInfo,
     CollectionService,
     IngestionService,
+    RetrievalService,
+    SearchResult,
 )
 from adaptivevision.visual_review.validation import CANONICAL_EXTENSIONS
 
@@ -218,6 +220,163 @@ def list_collection_assets(
 def get_asset(asset_id: str, request: Request) -> AssetResponse:
     ingestion: IngestionService = request.app.state.ingestion_service
     return _to_asset_response(ingestion.get_asset(asset_id))
+
+
+class IndexStatusResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    collection_id: str
+    status: str
+    generation_id: str | None
+    manifest_sha256: str | None
+    asset_count: int | None
+    current_asset_count: int
+    vector_dim: int | None
+    vector_dtype: str | None
+    canonical_pixel_hash_version: str | None
+    alpha_composite_policy: str | None
+    icc_color_policy: str | None
+    phash_version: str | None
+    dhash_version: str | None
+    dinov2_model_revision: str | None
+    dinov2_checkpoint_sha256: str | None
+    rank_fusion_version: str | None
+    created_at: str | None
+    activated_at: str | None
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    query_asset_id: str = Field(min_length=1, max_length=64)
+    top_k_per_channel: int = Field(default=20, ge=1, le=200)
+    top_k_final: int = Field(default=20, ge=1, le=200)
+    block_size: int = Field(default=1024, ge=1, le=16384)
+    include_fusion: bool = True
+
+
+class RetrievalCandidateResponse(BaseModel):
+    """Per-channel evidence (never contains identity_probability or confidence)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    asset_id: str
+    retrieval_reasons: list[str]
+    exact_raw_sha256_match: bool
+    exact_raw_sha256_rank: int | None
+    canonical_pixel_sha256_match: bool
+    canonical_pixel_sha256_rank: int | None
+    phash_distance: int | None
+    phash_rank: int | None
+    dhash_distance: int | None
+    dhash_rank: int | None
+    dinov2_cosine: float | None
+    dinov2_rank: int | None
+    rrf_score: float | None
+    fusion_rank: int | None
+
+
+class SearchResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    collection_id: str
+    query_asset_id: str
+    generation_id: str
+    rank_fusion_version: str | None
+    score_disclosure: str
+    candidates: list[RetrievalCandidateResponse]
+
+
+def _to_search_response(res: SearchResult) -> SearchResponse:
+    return SearchResponse(
+        collection_id=res.collection_id,
+        query_asset_id=res.query_asset_id,
+        generation_id=res.generation_id,
+        rank_fusion_version=res.rank_fusion_version,
+        score_disclosure=res.score_disclosure,
+        candidates=[
+            RetrievalCandidateResponse(
+                asset_id=c.asset_id,
+                retrieval_reasons=list(c.retrieval_reasons),
+                exact_raw_sha256_match=c.exact_raw_sha256_match,
+                exact_raw_sha256_rank=c.exact_raw_sha256_rank,
+                canonical_pixel_sha256_match=c.canonical_pixel_sha256_match,
+                canonical_pixel_sha256_rank=c.canonical_pixel_sha256_rank,
+                phash_distance=c.phash_distance,
+                phash_rank=c.phash_rank,
+                dhash_distance=c.dhash_distance,
+                dhash_rank=c.dhash_rank,
+                dinov2_cosine=c.dinov2_cosine,
+                dinov2_rank=c.dinov2_rank,
+                rrf_score=c.rrf_score,
+                fusion_rank=c.fusion_rank,
+            )
+            for c in res.candidates
+        ],
+    )
+
+
+@router.get("/collections/{collection_id}/index", response_model=IndexStatusResponse)
+def get_collection_index_status(
+    collection_id: str, request: Request
+) -> IndexStatusResponse:
+    retrieval: RetrievalService = request.app.state.retrieval_service
+    st = retrieval.get_index_status(collection_id)
+    gen = st.generation
+    return IndexStatusResponse(
+        collection_id=st.collection_id,
+        status=st.status,
+        generation_id=None if gen is None else gen.generation_id,
+        manifest_sha256=None if gen is None else gen.manifest_sha256,
+        asset_count=None if gen is None else gen.asset_count,
+        current_asset_count=st.current_asset_count,
+        vector_dim=None if gen is None else gen.vector_dim,
+        vector_dtype=None if gen is None else gen.vector_dtype,
+        canonical_pixel_hash_version=None if gen is None else gen.canonical_pixel_hash_version,
+        alpha_composite_policy=None if gen is None else gen.alpha_composite_policy,
+        icc_color_policy=None if gen is None else gen.icc_color_policy,
+        phash_version=None if gen is None else gen.phash_version,
+        dhash_version=None if gen is None else gen.dhash_version,
+        dinov2_model_revision=None if gen is None else gen.dinov2_model_revision,
+        dinov2_checkpoint_sha256=None if gen is None else gen.dinov2_checkpoint_sha256,
+        rank_fusion_version=None if gen is None else gen.rank_fusion_version,
+        created_at=None if gen is None else gen.created_at,
+        activated_at=st.activated_at,
+    )
+
+
+@router.post("/collections/{collection_id}/search", response_model=SearchResponse)
+def search_collection(
+    collection_id: str, payload: SearchRequest, request: Request
+) -> SearchResponse:
+    retrieval: RetrievalService = request.app.state.retrieval_service
+    res = retrieval.search_collection(
+        collection_id=collection_id,
+        query_asset_id=payload.query_asset_id,
+        top_k_per_channel=payload.top_k_per_channel,
+        top_k_final=payload.top_k_final,
+        block_size=payload.block_size,
+        include_fusion=payload.include_fusion,
+    )
+    return _to_search_response(res)
+
+
+@router.get("/assets/{asset_id}/retrieval-candidates", response_model=SearchResponse)
+def get_asset_retrieval_candidates(
+    asset_id: str,
+    request: Request,
+    top_k_per_channel: int = Query(default=20, ge=1, le=200),
+    top_k_final: int = Query(default=20, ge=1, le=200),
+    include_fusion: bool = Query(default=True),
+) -> SearchResponse:
+    retrieval: RetrievalService = request.app.state.retrieval_service
+    res = retrieval.get_candidates_for_asset(
+        asset_id=asset_id,
+        top_k_per_channel=top_k_per_channel,
+        top_k_final=top_k_final,
+        include_fusion=include_fusion,
+    )
+    return _to_search_response(res)
 
 
 @router.get("/assets/{asset_id}/content")

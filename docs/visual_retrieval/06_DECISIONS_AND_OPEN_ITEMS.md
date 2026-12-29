@@ -33,6 +33,7 @@ This is a product-track decision sheet. It does not edit or supersede the histor
 | VR-ADR-021 | V2 import limits & archive exclusion | **Accepted (V2):** `25 MiB`, `10,000 px` width/height, `25,000,000` total pixels, `JPEG`/`PNG`/`WEBP` (non-animated only; `.jpg`/`.jpeg` aliases), `1` ingestion worker, **archive imports not supported**. | Conservative engineering safety bounds for an `8.0 GiB` RAM loopback MVP; not scientific thresholds. | Documented amendment + regression tests. |
 | VR-ADR-022 | V2 backend runtime isolation | **Accepted (V2):** isolated `.runtime/visual-review-venv` from hash-pinned `requirements-visual-review.lock` & `requirements-visual-review-dev.lock` (invoked with `PYTHONPATH=src` so root `pyproject.toml` stays untouched and `pip check` passes with zero PatchCore deps). | Keeps FastAPI/Uvicorn/multipart isolated from S1 `.venv`, `.runtime/bdup-venv`, and `.runtime/twin-venv`. | Packaging revisit in V3/V6. |
 | VR-ADR-023 | V2 storage, API & fixture scope | **Accepted (V2):** copy-only `originals/<sha256[:2]>/<asset_id>.<ext>` (`0700`/`0600`), exact-byte duplicates preserved as distinct rows with duplicate-candidate counts, single-`fd` `O_NOFOLLOW` SHA-256 verification before content streaming, no deletion endpoints, synthetic-only test fixtures (zero VisA/TWIN ingestion). | Preserves provenance, blocks symlink/path/corrupt reads, prevents premature data loss or dataset misuse. | V3/V4 milestones. |
+| VR-ADR-024 | V3 fingerprints, worker, Top-K & RRF | **Accepted (V3):** `canonical_rgb_v1`, `rgba_over_white_v1` alpha compositing, `ignore_icc_raw_decoded_rgb_v1`, S3-exact `dhash_64_s3_v1`/`phash_64_s3_v1`, offline CPU `DINOv2-small` worker (`batch_size=1`, `.runtime/bdup-venv`), FP64 row-wise accumulation over stored FP32 vectors (`exact_blocked_cosine_fp64acc_v1`, bit-identical across block sizes), `rrf_k60_v1` display-only rank fusion (zero confidence/probability), timestamp-free deterministic `generation_id`, immutable SQLite `0002_index_generations.sql` + separate mutable `collection_active_index`. | Eliminates BLAS block-size jitter, preserves S3 hash compatibility, enforces offline/checksum provenance, avoids `N×N` allocations and Torch-in-API bloat. | Pre-V4 evaluation or local-matcher amendment. |
 
 ## 2. Already established facts to carry forward
 
@@ -63,13 +64,14 @@ This is a product-track decision sheet. It does not edit or supersede the histor
 - Isolated `.runtime/visual-review-venv` created with hash-pinned `requirements-visual-review.lock` & `requirements-visual-review-dev.lock` (`pip check` clean; `48/48` V2 synthetic tests passing).
 - Numeric import limits and archive-import exclusion decided and enforced (`VR-ADR-021`).
 
-**Open items carried into V3/V4 (resolve with evidence or owner input):**
-1. **Sync `00_PRODUCT_SPECIFICATION.md` §5 (`VR-ADR-018`):** owner approval to adopt the expanded relation enum (`same_product_model_different_physical_unit`, `different_physical_unit`, `visually_similar_only`) prior to V4.
-2. **V3 retrieval contracts:** canonical decoded-pixel hashing spec, `pHash`/`dHash` channel implementation, `.runtime/bdup-venv` `DINOv2-small` worker isolation, blocked NumPy exact Top-K ranking, and immutable index-generation manifests.
-3. **Representative benchmark targets:** measure import/index/search latency and RSS once V3 workloads exist (on `8.0 GiB` RAM Mac).
-4. **First demo collection:** decide between deterministic synthetic fixtures only vs. also a local-only read-only VisA retrieval-stress index (never redistribute TWIN; never claim identity GT on VisA).
-5. **Standalone model manifest (optional):** consider adding non-Git `models/facebook_dinov2-small/SHA256SUMS.txt` alongside `process_bdup_manifest.json` in V3.
-6. **Packaging & test-client follow-up:** decide whether `visual_review` gains its own `pyproject.toml` and whether to adopt `httpx2` when updating dev locks.
+**Resolved in V3 (see [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md)):**
+- Canonical decoded-pixel hashing (`canonical_rgb_v1`), `rgba_over_white_v1`, `ignore_icc_raw_decoded_rgb_v1`, S3-exact `pHash`/`dHash`, offline `.runtime/bdup-venv` CPU DINOv2-small worker (verified on 3 synthetic images), bit-identical blocked Top-K search, `rrf_k60_v1` hybrid union, immutable index generations (`0002_index_generations.sql`), CLI builder, and `/api/v1` retrieval endpoints (`59/59` V2+V3 + `53/53` S1 tests passing).
+
+**Open items carried into V4 (resolve with evidence or owner input):**
+1. **Sync `00_PRODUCT_SPECIFICATION.md` §5 (`VR-ADR-018`):** owner approval to adopt the expanded relation enum (`same_product_model_different_physical_unit`, `different_physical_unit`, `visually_similar_only`) prior to V4 UI/DB lock.
+2. **V4 review & UI scope:** React/TypeScript/Vite frontend (`apps/visual_review_web/`), pairwise `ReviewEvent` append-only tables, supersession workflow, and sanitized audit exports.
+3. **First demo collection:** decide between deterministic synthetic fixtures only vs. also a local-only read-only VisA retrieval-stress index (never redistribute TWIN; never claim identity GT on VisA).
+4. **Optional follow-ups:** standalone `pyproject.toml` for `visual_review` (avoids `PYTHONPATH=src`), `httpx2` migration for `starlette.testclient` deprecation warning, standalone non-Git `models/facebook_dinov2-small/SHA256SUMS.txt`.
 
 ## 4. Explicitly gated future decisions
 

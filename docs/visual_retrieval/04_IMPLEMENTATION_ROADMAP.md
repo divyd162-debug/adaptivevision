@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.1 (V2-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md))
+**Version:** 0.1 (V3-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md))
 
-**Status:** Ordered implementation plan. `V0`, `V1`, and `V2` are complete (local commits only, not pushed); **`V3` has NOT started** and requires separate authorization. Later phases retain their own gates.
+**Status:** Ordered implementation plan. `V0`–`V3` are complete (local commits only, not pushed); **`V4` has NOT started** and requires separate authorization. Later phases retain their own gates.
 
 ## 1. Track separation
 
@@ -17,13 +17,13 @@ V0 Specification integration & owner review   [DONE — 7a1a646]
 V1 Baseline / reuse / environment audit       [DONE — 72382e0]
           │
           ▼
-V2 Safe ingestion + inventory + exact SHA-256 [DONE — 48 V2 + 53 S1 tests passing]
+V2 Safe ingestion + inventory + exact SHA-256 [DONE — c45a113]
           │
           ▼
-V3 Feature profiles + independent candidate retrieval channels  [NEXT — not started]
+V3 Retrieval engine + offline DINOv2 worker + immutable indexes [DONE — 59 V2/V3 + 53 S1 tests passing]
           │
           ▼
-V4 Review workflow + append-only history + audit export
+V4 Review workflow + append-only history + audit export [NEXT — not started]
           │
           ▼
 V5 Evaluation harness + failure analysis + acceptance closure
@@ -70,7 +70,9 @@ V6 Local packaging / demo hardening
 
 **Exit criteria:** all V2 import/provenance tests pass; malformed/path-traversal/oversized fixtures fail closed; idempotent import semantics proven; original bytes immutable; no large data committed to Git; artifact manifest hashes reconcile.
 
-### V3 — Retrieval channels and index generations
+### V3 — Retrieval channels and index generations (completed on commit)
+
+**Outcome:** Implemented in `src/adaptivevision/visual_review/{retrieval,worker,indexing}/`, `migrations/0002_index_generations.sql` (`user_version = 2`), `services/retrieval_service.py`, and `/api/v1` retrieval routes ([`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md)). Added `canonical_rgb_v1` (`rgba_over_white_v1`, `ignore_icc_raw_decoded_rgb_v1`), S3-exact `dhash_64_s3_v1`/`phash_64_s3_v1`, isolated offline CPU `DINOv2-small` worker (`.runtime/bdup-venv`, `max_abs_diff = 0.0`, `peak_rss = 336.95 MB`, `8.63s` 3-image smoke), bit-identical FP64-accumulated blocked Top-K over stored FP32 vectors, `rrf_k60_v1` non-confidence hybrid union, deterministic immutable index generations with atomic promotion, and read-only CLI-backed retrieval API (`59/59` V2+V3 + `53/53` S1 tests passing). `V4` (UI & pairwise review workflow) has **not** started.
 
 **Scope:** separate pHash, dHash and pinned DINOv2-small CLS retrieval channels; exact chunked cosine Top-K; candidate union retaining independent ranks/scores; immutable index generation manifest; deterministic tie-breaking; per-asset error reporting.
 

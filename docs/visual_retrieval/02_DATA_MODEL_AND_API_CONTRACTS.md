@@ -2,7 +2,7 @@
 
 **Version:** 0.1 (V1-reconciled baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md))
 
-**Status:** V2 implemented the `collections`, `assets`, and append-only `import_events` SQLite tables (`0001_initial.sql`, `user_version = 1`) and the `/api/v1` ingestion routes (see [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md)). Retrieval/index/review-decision tables and endpoints remain design contracts for V3–V4.
+**Status:** V2 implemented `collections`, `assets`, and append-only `import_events` (`0001_initial.sql`, `user_version = 1`). V3 implemented `index_generations`, `index_generation_members` (immutable via triggers), `collection_active_index` (`0002_index_generations.sql`, `user_version = 2`), and the `/api/v1` retrieval endpoints (see [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md)). Review-decision tables and UI workflows remain deferred to V4.
 
 ## 1. Core entities
 
@@ -142,6 +142,15 @@ Actual V2 routes implemented in `src/adaptivevision/visual_review/api/routes.py`
 - `GET /api/v1/assets/{asset_id}/content` — single-`fd` `O_NOFOLLOW` SHA-256-verified stream (`nosniff`, `no-store`, `ETag`).
 
 V2 error codes implemented: `COLLECTION_NOT_FOUND` (404), `ASSET_NOT_FOUND` (404), `IMPORT_LIMIT_EXCEEDED` (413), `UNSUPPORTED_MEDIA_TYPE` (415), `IMAGE_DECODE_FAILED` (422), `IMAGE_PIXEL_LIMIT_EXCEEDED` (422), `VALIDATION_ERROR` (422), `STORAGE_ERROR` (500), `ASSET_INTEGRITY_ERROR` (500), `DATABASE_ERROR` (500), `INTERNAL_ERROR` (500).
+
+### 5.2 Implemented V3 `/api/v1` routes (read-only retrieval & index status)
+
+Implemented in `src/adaptivevision/visual_review/api/routes.py` (`HTTP` never executes long index builds; use `indexing.cli`):
+- `GET /api/v1/collections/{collection_id}/index` — `ready` / `missing` / `stale` status, deterministic `generation_id`, algorithm versions, model revision, and checkpoint digest (zero paths);
+- `POST /api/v1/collections/{collection_id}/search` — exact blocked cosine + `pHash` + `dHash` + exact raw/canonical-pixel union, optional `rrf_k60_v1` display rank, explicit non-confidence `score_disclosure` (`409 INDEX_MISSING`, `409 INDEX_STALE`, `500 INDEX_CORRUPT`);
+- `GET /api/v1/assets/{asset_id}/retrieval-candidates` — convenience GET returning the same validated, sanitized response.
+
+V3 error codes added: `INDEX_MISSING` (409), `INDEX_STALE` (409), `INDEX_CORRUPT` (500), `WORKER_ERROR` (500).
 
 ## 6. Error contract
 

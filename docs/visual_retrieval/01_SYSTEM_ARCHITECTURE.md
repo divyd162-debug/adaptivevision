@@ -88,7 +88,7 @@ AdaptiveVision/
 └── ... existing research docs ...   # historical PatchCore / P8.6 sources of truth
 ```
 
-V2 implemented `src/adaptivevision/visual_review/` inside isolated `.runtime/visual-review-venv` (zero `numpy`/`scipy`/`scikit-learn`/`torch`/`faiss`; invoked with `PYTHONPATH=src` so `pip check` stays clean without altering root `pyproject.toml`). The React/TypeScript frontend (`apps/visual_review_web/`) is deferred to V4.
+V2 implemented `src/adaptivevision/visual_review/` inside isolated `.runtime/visual-review-venv` (invoked with `PYTHONPATH=src` so `pip check` stays clean without altering root `pyproject.toml`). V3 added `retrieval/`, `worker/dinov2_worker.py` (executed offline in `.runtime/bdup-venv`), `indexing/`, `migrations/0002_index_generations.sql`, and pinned `numpy==2.5.5` + `scipy==1.18.1` in `requirements-visual-review.lock` (zero Torch/Transformers/FAISS in the API environment). The React/TypeScript frontend (`apps/visual_review_web/`) is deferred to V4.
 
 The existing `src/adaptivevision/` namespace may later host small reusable, backend-agnostic primitives (canonical hashing, manifest validation). Do not turn it into an API/UI package or change its research semantics without a tested migration plan. A separate app package avoids dependency contamination.
 

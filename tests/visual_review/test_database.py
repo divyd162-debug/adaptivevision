@@ -31,11 +31,11 @@ def test_migration_fresh_idempotent_wal_fk_and_file_modes(
     app_config: VisualReviewAppConfig,
 ) -> None:
     v1 = initialize_database(app_config)
-    assert v1 == 1
+    assert v1 == 2
 
     # Idempotent rerun leaves schema untouched.
     v2 = initialize_database(app_config)
-    assert v2 == 1
+    assert v2 == 2
 
     db_mode = stat.S_IMODE(os.lstat(app_config.database_file_path).st_mode)
     dir_mode = stat.S_IMODE(os.lstat(app_config.database_file_path.parent).st_mode)
@@ -46,15 +46,22 @@ def test_migration_fresh_idempotent_wal_fk_and_file_modes(
     try:
         assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         assert str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower() == "wal"
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         tables = {
             r[0]
             for r in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        assert {"collections", "assets", "import_events"}.issubset(tables)
-        # Ensure later-milestone tables are NOT created yet.
+        assert {
+            "collections",
+            "assets",
+            "import_events",
+            "index_generations",
+            "index_generation_members",
+            "collection_active_index",
+        }.issubset(tables)
+        # Ensure later-milestone review/embedding-vector tables are NOT created in SQLite.
         assert "embeddings" not in tables
         assert "review_events" not in tables
     finally:
@@ -174,16 +181,17 @@ def test_migration_rejects_newer_schema_and_rolls_back_failed_migration(
     bad_dir = tmp_path / "bad_migrations"
     bad_dir.mkdir()
     (bad_dir / "0001_initial.sql").write_text("SELECT 1;\n", encoding="utf-8")
-    (bad_dir / "0002_broken.sql").write_text(
+    (bad_dir / "0002_index_generations.sql").write_text("SELECT 1;\n", encoding="utf-8")
+    (bad_dir / "0003_broken.sql").write_text(
         "CREATE TABLE temp_ok (id INTEGER PRIMARY KEY) STRICT;\nTHIS IS INVALID SQL;\n",
         encoding="utf-8",
     )
 
     conn = open_connection(app_config)
     try:
-        with pytest.raises(DatabaseError, match="migration 2 failed"):
+        with pytest.raises(DatabaseError, match="migration 3 failed"):
             run_migrations(conn, migrations_dir=bad_dir)
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         assert (
             conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='temp_ok'"
