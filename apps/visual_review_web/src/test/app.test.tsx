@@ -263,7 +263,9 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
 
     const { unmount } = renderAt(`/collections/${COL_ID}/search`);
     expect(await screen.findByText(/Index is stale/)).toBeInTheDocument();
-    expect(screen.getByText(/cli\.build_index/)).toBeInTheDocument();
+    expect(screen.getByText(/indexing\.cli/)).toBeInTheDocument();
+    expect(screen.getByText(/--worker-python/)).toBeInTheDocument();
+    expect(screen.getByText(/--model-dir/)).toBeInTheDocument();
     expect(screen.getByText(/NOT identity confidence/i)).toBeInTheDocument();
 
     // Clicking search while stale surfaces sanitized error + CLI command.
@@ -466,5 +468,159 @@ describe("AdaptiveVision Visual Retrieval & Review UI", () => {
       URL.createObjectURL = origCreate;
       URL.revokeObjectURL = origRevoke;
     }
+  });
+
+  it("renders collection overview, pagination, missing-index CLI notice, and error states", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === `/api/v1/collections/${COL_ID}`) {
+        return jsonResponse({
+          collection_id: COL_ID,
+          name: "Overview Set",
+          description: "Synthetic overview check",
+          schema_version: "visual_review_db_v1",
+          created_at: "2026-12-29T12:00:00Z",
+        });
+      }
+      if (url.endsWith("/index")) {
+        return jsonResponse({
+          collection_id: COL_ID,
+          status: "missing",
+          generation_id: null,
+          manifest_sha256: null,
+          asset_count: null,
+          current_asset_count: 26,
+          vector_dim: null,
+          vector_dtype: null,
+          canonical_pixel_hash_version: null,
+          alpha_composite_policy: null,
+          icc_color_policy: null,
+          phash_version: null,
+          dhash_version: null,
+          dinov2_model_revision: null,
+          dinov2_checkpoint_sha256: null,
+          rank_fusion_version: null,
+          created_at: null,
+          activated_at: null,
+        });
+      }
+      if (url.includes("/assets?limit=24&offset=0")) {
+        return jsonResponse({
+          items: [
+            makeAsset(ASSET_A, "page1.png", {
+              exact_duplicate_candidate: true,
+              exact_duplicate_candidate_count: 1,
+            }),
+          ],
+          total: 26,
+          limit: 24,
+          offset: 0,
+        });
+      }
+      if (url.includes("/assets?limit=24&offset=24")) {
+        return jsonResponse({
+          items: [makeAsset(ASSET_B, "page2.png")],
+          total: 26,
+          limit: 24,
+          offset: 24,
+        });
+      }
+      return jsonResponse({ error: { code: "NOT_FOUND", message: "not found" } }, 404);
+    });
+
+    renderAt(`/collections/${COL_ID}`);
+    expect(await screen.findByRole("heading", { name: "Overview Set" })).toBeInTheDocument();
+    expect(screen.getByText(/indexing\.cli/)).toBeInTheDocument();
+    expect(screen.getByText("page1.png")).toBeInTheDocument();
+    expect(screen.getByText(/Exact-byte duplicate candidate \(1\)/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("page2.png")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("page1.png")).toBeInTheDocument();
+  });
+
+  it("supports independent zoom, upload server errors, pair detail route, export errors, and 404", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/assets?limit=200")) {
+        return jsonResponse({
+          items: [makeAsset(ASSET_A, "left.png"), makeAsset(ASSET_B, "right.png")],
+          total: 2,
+          limit: 200,
+          offset: 0,
+        });
+      }
+      if (url.endsWith(`/assets/${ASSET_A}`)) return jsonResponse(makeAsset(ASSET_A, "left.png"));
+      if (url.endsWith(`/assets/${ASSET_B}`)) return jsonResponse(makeAsset(ASSET_B, "right.png"));
+      if (url.includes(`/collections/${COL_ID}/reviews?`)) {
+        return jsonResponse({ items: [], total: 0, limit: 200, offset: 0 });
+      }
+      if (url.includes(`/collections/${COL_ID}/review-events?`)) {
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 });
+      }
+      if (url.endsWith(`/reviews/pairs/${PAIR_KEY}`)) {
+        return jsonResponse({
+          pair_key: PAIR_KEY,
+          collection_id: COL_ID,
+          asset_id_a: ASSET_A,
+          asset_id_b: ASSET_B,
+          current_event: makeReviewEvent({ event_id: EVENT_2, supersedes_event_id: EVENT_1, rationale: "Latest note" }),
+          history: [
+            makeReviewEvent({ event_id: EVENT_2, supersedes_event_id: EVENT_1, rationale: "Latest note" }),
+            makeReviewEvent({ event_id: EVENT_1, rationale: "Older note" }),
+          ],
+        });
+      }
+      if (url === `/api/v1/collections/${COL_ID}/assets` && init?.method === "POST") {
+        return jsonResponse({ error: { code: "IMAGE_DECODE_FAILED", message: "corrupt png stream" } }, 422);
+      }
+      if (url.endsWith(`/collections/${COL_ID}/reviews/export`)) {
+        return jsonResponse({ error: { code: "DATABASE_ERROR", message: "export unavailable" } }, 500);
+      }
+      return jsonResponse({ error: { code: "NOT_FOUND", message: "not found" } }, 404);
+    });
+
+    // Independent zoom on Compare.
+    const r1 = renderAt(`/collections/${COL_ID}/compare?query=${ASSET_A}&candidate=${ASSET_B}`);
+    await screen.findByText("Side-by-side viewport");
+    const syncCheckbox = screen.getByRole("checkbox", { name: "Sync zoom" });
+    await user.click(syncCheckbox);
+    expect(syncCheckbox).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "200%" }));
+    expect(screen.getAllByText("Zoom 200%")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Fit (100%)" }));
+    expect(screen.getAllByText("Zoom 100%")).toHaveLength(2);
+    r1.unmount();
+
+    // Server-side upload decode failure displays sanitized error.
+    const r2 = renderAt(`/collections/${COL_ID}/upload`);
+    const badPng = new File([new Uint8Array([0, 1, 2, 3])], "corrupt.png", { type: "image/png" });
+    await user.upload(screen.getByLabelText(/Select image files/i), badPng);
+    expect(await screen.findByText(/IMAGE_DECODE_FAILED: corrupt png stream/)).toBeInTheDocument();
+    expect(screen.getByText("Accepted: 0")).toBeInTheDocument();
+    r2.unmount();
+
+    // Pair detail supersession timeline.
+    const r3 = renderAt(`/collections/${COL_ID}/pairs/${PAIR_KEY}`);
+    expect(await screen.findByText(/Supersession timeline \(2 event\(s\)\)/)).toBeInTheDocument();
+    expect(screen.getByText("CURRENT")).toBeInTheDocument();
+    expect(screen.getByText("SUPERSEDED")).toBeInTheDocument();
+    expect(screen.getByText("Older note")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open in Compare/i })).toBeInTheDocument();
+    r3.unmount();
+
+    // Export error feedback.
+    const r4 = renderAt(`/collections/${COL_ID}/export`);
+    await screen.findByRole("button", { name: "Generate sanitized JSONL export" });
+    await user.click(screen.getByRole("button", { name: "Generate sanitized JSONL export" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("DATABASE_ERROR: export unavailable");
+    r4.unmount();
+
+    // Unknown route fallback.
+    renderAt("/nonexistent-route");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 });

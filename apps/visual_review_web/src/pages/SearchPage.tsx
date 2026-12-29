@@ -108,7 +108,7 @@ export function SearchPage() {
 
   const queryAsset = assetMap.get(queryAssetId);
   const indexNeedsBuild = indexStatus !== null && indexStatus.status !== "ready";
-  const cliCommand = `PYTHONPATH=src .runtime/visual-review-venv/bin/python -m adaptivevision.visual_review.cli.build_index --config <APP_CONFIG_JSON> --collection-id ${collectionId}`;
+  const cliCommand = `PYTHONPATH=src .runtime/visual-review-venv/bin/python -m adaptivevision.visual_review.indexing.cli --config <APP_CONFIG_JSON> --collection-id ${collectionId} --worker-python .runtime/bdup-venv/bin/python --model-dir <LOCAL_DINOV2_DIR>`;
 
   return (
     <div>

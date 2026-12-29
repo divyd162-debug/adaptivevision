@@ -1,6 +1,6 @@
 # Design Decisions & Open Items — Visual Retrieval & Review
 
-**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
+**Version:** 0.3 (V5-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md), [`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md))
 
 **Date:** 29 December 2026
 
@@ -35,6 +35,7 @@ This is a product-track decision sheet. It does not edit or supersede the histor
 | VR-ADR-023 | V2 storage, API & fixture scope | **Accepted (V2):** copy-only `originals/<sha256[:2]>/<asset_id>.<ext>` (`0700`/`0600`), exact-byte duplicates preserved as distinct rows with duplicate-candidate counts, single-`fd` `O_NOFOLLOW` SHA-256 verification before content streaming, no deletion endpoints, synthetic-only test fixtures (zero VisA/TWIN ingestion). | Preserves provenance, blocks symlink/path/corrupt reads, prevents premature data loss or dataset misuse. | V3/V4 milestones. |
 | VR-ADR-024 | V3 fingerprints, worker, Top-K & RRF | **Accepted (V3):** `canonical_rgb_v1`, `rgba_over_white_v1` alpha compositing, `ignore_icc_raw_decoded_rgb_v1`, S3-exact `dhash_64_s3_v1`/`phash_64_s3_v1`, offline CPU `DINOv2-small` worker (`batch_size=1`, `.runtime/bdup-venv`), FP64 row-wise accumulation over stored FP32 vectors (`exact_blocked_cosine_fp64acc_v1`, bit-identical across block sizes), `rrf_k60_v1` display-only rank fusion (zero confidence/probability), timestamp-free deterministic `generation_id`, immutable SQLite `0002_index_generations.sql` + separate mutable `collection_active_index`. | Eliminates BLAS block-size jitter, preserves S3 hash compatibility, enforces offline/checksum provenance, avoids `N×N` allocations and Torch-in-API bloat. | Pre-V4 evaluation or local-matcher amendment. |
 | VR-ADR-025 | V4 review storage, export & React frontend | **Accepted (V4):** forward-only `0003_pairwise_reviews.sql` (`user_version = 3`), canonical unordered `pair_key` (`adaptivevision:pair_key:v1\x00`), append-only `review_events` triggers + transactional `review_pair_current` pointer (`BEGIN IMMEDIATE`), strict supersession & idempotency (`409` conflicts), `retrieval_snapshot` preservation (or explicit `manual`), deterministic sanitized JSONL export (`review_audit_export_v1`, `content_sha256` excluding `exported_at`), React 19 + TypeScript 7.1 + Vite 8 + `jsdom` 29.1.1 (Node `22.19.0`-compatible) frontend in `apps/visual_review_web/` with zero heavy UI framework, and optional single-origin FastAPI `spa_dist_dir` serving (never swallowing `/api/*`). | Auditable immutable review history, crisp industrial workstation UI, zero extra CSS framework bloat, reproducible exports with zero path/metadata leakage. | V5 evaluation / V6 packaging / V7 remote auth gate. |
+| VR-ADR-026 | V5 synthetic benchmark, dataset decision & SBOM | **Accepted (V5):** `synthetic_retrieval_bench_v1` / `synthetic_fixture_v1` (`40` generated `256×256` images, `seed=20261229`, offline CPU `DINOv2-small`, `same_digital_source_image_group` semantics — NOT physical-unit identity), formal Target A/B/C dataset decision record (`V5_DATASET_SUITABILITY_AND_LEAKAGE.md`), P1 UI CLI command fix (`indexing.cli` with `--worker-python`/`--model-dir`), CycloneDX 1.5 SBOM via stdlib metadata (`185` components, `0` unknown licenses, `npm audit` `0` vulns; Python scanner gap recorded). | Reproducible evaluation without conflating visual similarity with physical identity or altering frozen V3 retrieval algorithms. | V6 packaging / future owner-approved Target B/C dataset gate. |
 
 ## 2. Already established facts to carry forward
 
@@ -72,10 +73,15 @@ This is a product-track decision sheet. It does not edit or supersede the histor
 - `VR-ADR-018` 4-dimension review ontology accepted, reconciled in `00_PRODUCT_SPECIFICATION.md` §5, enforced in DB/API/UI (`0003_pairwise_reviews.sql`, `repositories/reviews.py`, `OntologyForm.tsx`).
 - Pairwise append-only review events, supersession, idempotency, retrieval-evidence snapshot preservation, `review_audit_export_v1` sanitized JSONL export, optional single-origin `spa_dist_dir` serving, and all 7 React/TypeScript/Vite workstation screens implemented and tested (`64` backend + `53` S1 + `5` Vitest/RTL tests passing; `tsc --noEmit` & `vite build` green).
 
-**Open items carried into V5 (resolve with evidence or owner input):**
-1. **First demo collection & evaluation set:** decide between deterministic synthetic fixtures only vs. also a local-only read-only VisA retrieval-stress index vs. an eligible identity-labelled pair dataset (never redistribute TWIN; never claim identity GT on VisA).
-2. **V5 evaluation harness & security hardening:** labelled-pair import contract, retrieval metric calculations (`Recall@K`, MRR, per-channel breakdowns with construct caveats), leakage controls, dependency/license/SBOM audit, and Playwright browser smoke tests if approved.
-3. **Optional follow-ups:** standalone `pyproject.toml` for `visual_review` (avoids `PYTHONPATH=src`), `httpx2` migration for `starlette.testclient` deprecation warning, ESLint setup in `apps/visual_review_web/`, standalone non-Git `models/facebook_dinov2-small/SHA256SUMS.txt`.
+**Resolved in V5 (see [`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md)):**
+- Fixed P1 UI CLI instruction mismatch (`indexing.cli` + `--worker-python` + `--model-dir`).
+- Added deterministic offline `synthetic_retrieval_bench_v1` (`40` images, repeat-run SHA-256 verified), [`V5_DATASET_SUITABILITY_AND_LEAKAGE.md`](V5_DATASET_SUITABILITY_AND_LEAKAGE.md), CycloneDX 1.5 SBOM ([`v5_sbom_cyclonedx.json`](v5_sbom_cyclonedx.json), `185` components, `0` unknown licenses, `npm audit` `0` vulns), and hardened backend/frontend regression coverage (`67` V2–V5 + `53` S1 + `7` Vitest/RTL tests passing).
+
+**Open items carried into V6 / future gates:**
+1. **Local packaging & startup (V6):** one-command loopback startup script, synthetic-only demo workflow, and setup documentation.
+2. **Python vulnerability scanner gap:** run `pip-audit` or `osv-scanner` inside an isolated audit env when available.
+3. **Target B/C evaluation dataset:** remains open and separately gated (no physical-unit GT dataset is held today).
+4. **Optional follow-ups:** standalone `pyproject.toml` for `visual_review` (avoids `PYTHONPATH=src`), `httpx2` migration for `starlette.testclient` deprecation warning, ESLint setup in `apps/visual_review_web/`, pagination lookup >200 reviewed pairs in `ComparePage.tsx`.
 
 ## 4. Explicitly gated future decisions
 

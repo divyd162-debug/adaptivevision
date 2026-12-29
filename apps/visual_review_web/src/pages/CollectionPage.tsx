@@ -126,7 +126,7 @@ export function CollectionPage() {
           retrieval index locally using the CLI (the browser never starts long-running
           indexing jobs):
           <pre className="code-block">
-            {`PYTHONPATH=src .runtime/visual-review-venv/bin/python -m adaptivevision.visual_review.cli.build_index --config <APP_CONFIG_JSON> --collection-id ${collectionId}`}
+            {`PYTHONPATH=src .runtime/visual-review-venv/bin/python -m adaptivevision.visual_review.indexing.cli --config <APP_CONFIG_JSON> --collection-id ${collectionId} --worker-python .runtime/bdup-venv/bin/python --model-dir <LOCAL_DINOV2_DIR>`}
           </pre>
         </div>
       ) : null}

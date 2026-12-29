@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.2 (V4-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md), [`V2_IMPLEMENTATION_REPORT.md`](V2_IMPLEMENTATION_REPORT.md), [`V3_IMPLEMENTATION_REPORT.md`](V3_IMPLEMENTATION_REPORT.md), [`V4_IMPLEMENTATION_REPORT.md`](V4_IMPLEMENTATION_REPORT.md))
+**Version:** 0.3 (V5-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md))
 
-**Status:** Ordered implementation plan. `V0`–`V4` are complete (local commits only, not pushed); **`V5` has NOT started** and requires separate authorization. Later phases retain their own gates.
+**Status:** Ordered implementation plan. `V0`–`V5` are complete (local commits only, not pushed); **`V6` has NOT started** and requires separate authorization. Later phases retain their own gates.
 
 ## 1. Track separation
 
@@ -23,13 +23,13 @@ V2 Safe ingestion + inventory + exact SHA-256 [DONE — c45a113]
 V3 Retrieval engine + offline DINOv2 worker + immutable indexes [DONE — 035a486]
           │
           ▼
-V4 Review workflow + React UI + append-only history + audit export [DONE — 64 V2–V4 + 53 S1 + 5 UI tests passing]
+V4 Review workflow + React UI + append-only history + audit export [DONE — 58fb928]
           │
           ▼
-V5 Evaluation harness + failure analysis + acceptance closure [NEXT — not started]
+V5 Evaluation harness + dataset suitability + hardening + SBOM [DONE — 67 V2–V5 + 53 S1 + 7 UI tests passing]
           │
           ▼
-V6 Local packaging / demo hardening
+V6 Local packaging / portfolio demonstration [NEXT — not started]
           │
           └── Separate gate: remote deployment / public release
 ```
@@ -88,7 +88,9 @@ V6 Local packaging / demo hardening
 
 **Exit criteria:** review state tests pass; same-physical-unit evidence restriction enforced; supersession preserves history; no merge/delete controls; UI shows relation level and evidence channel accurately; exports reconcile with DB.
 
-### V5 — Evaluation, security and acceptance closure
+### V5 — Evaluation, security and acceptance closure (completed on commit)
+
+**Outcome:** Implemented deterministic offline synthetic benchmark (`synthetic_retrieval_bench_v1` / `synthetic_fixture_v1`, 40 images, bit-identical `deterministic_output_sha256` across repeated runs), [`V5_DATASET_SUITABILITY_AND_LEAKAGE.md`](V5_DATASET_SUITABILITY_AND_LEAKAGE.md), P1 UI CLI hint fix (`indexing.cli`), CycloneDX 1.5 SBOM ([`v5_sbom_cyclonedx.json`](v5_sbom_cyclonedx.json), `185` components, `0` unknown licenses, `npm audit` `0` vulns; Python scanner gap noted), and hardened test suites (`67` V2–V5 + `53` S1 + `7` Vitest/RTL tests passing; [`V5_IMPLEMENTATION_REPORT.md`](V5_IMPLEMENTATION_REPORT.md)). `V6` has **not** started.
 
 **Scope:** deterministic synthetic fixtures, labelled-pair import contract, retrieval metric implementation, leakage controls, security tests, dependency/license audit, documentation and demo data review.
 
