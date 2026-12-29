@@ -1,8 +1,8 @@
 # Implementation Roadmap — Visual Retrieval & Review
 
-**Version:** 0.6 (V7-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V7_SECURITY_AND_RELEASE_READINESS.md`](V7_SECURITY_AND_RELEASE_READINESS.md))
+**Version:** 0.7 (V8-updated baseline; see [`V1_BASELINE_AUDIT.md`](V1_BASELINE_AUDIT.md)–[`V8_CI_AND_PORTFOLIO_READINESS.md`](V8_CI_AND_PORTFOLIO_READINESS.md))
 
-**Status:** Ordered implementation plan. `V0`–`V7` (local-only) are complete (local commits only, not pushed); **remote deployment / public release has NOT started** and requires a separate owner gate.
+**Status:** Ordered implementation plan. `V0`–`V8` (local-only) are complete (local commits only, not pushed); **remote deployment / public release and `V9` have NOT started** and require a separate owner gate.
 
 ## 1. Track separation
 
@@ -35,9 +35,12 @@ V5.1 Metric semantics + >200-review pair lookup hardening [DONE — dbf4774]
 V6 Local packaging / ephemeral synthetic demo / setup guide [DONE — 2dee14d]
           │
           ▼
-V7 Local security hardening / browser E2E / release readiness [DONE — 76 V2–V7 + 53 S1 + 9 UI + 1 E2E passing]
+V7 Local security hardening / browser E2E / release readiness [DONE — b01de69]
           │
-          └── Separate gate: remote deployment / public release [NOT STARTED]
+          ▼
+V8 CI workflow / reproducibility / portfolio packaging [DONE — local only; remote CI pending push]
+          │
+          └── Separate gate: V9 / remote deployment / public release [NOT STARTED]
 ```
 
 ## 3. Milestones and exit criteria
@@ -114,9 +117,13 @@ V7 Local security hardening / browser E2E / release readiness [DONE — 76 V2–
 
 **Outcome:** Implemented loopback `Host`-header DNS-rebinding allowlist (`127.0.0.1`, `::1`, `localhost`), mutating-request `Origin` CSRF rejection, defensive HTTP headers (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `CORP`, `COOP`, `Cache-Control: no-store` on diagnostics), fixed the fresh-process `indexing ↔ services` circular import and `demo/__init__.py` `runpy` warning, bounded `demo.cli` `--port`/`--max-images`, added full-stack real-Chromium Playwright E2E (`@playwright/test@1.66.1`, offline CPU `DINOv2-small`, real download SHA-256 verification, zero `pageerror`/CSP violations), and documented deployment blockers + unperformed Python vulnerability scan in [`V7_SECURITY_AND_RELEASE_READINESS.md`](V7_SECURITY_AND_RELEASE_READINESS.md) (`76` V2–V7 + `53` S1 + `9` Vitest/RTL + `1` Playwright E2E passing). **Remote deployment / public release has NOT started.**
 
-### Future gate — Remote deployment / public release (separate owner gate; not started)
+### V8 — Continuous integration, reproducibility & portfolio packaging (completed on commit; local-only)
 
-Requires explicit review of authentication, authorization, network exposure, upload isolation, TLS, secrets, exact-origin CORS/CSRF, rate limits, backups, data retention, object storage, PostgreSQL concurrency, Python/JS vulnerability scans, data residency, operational costs, licensing and user consent. No automatic start after V7.
+**Outcome:** Added `.github/workflows/ci.yml` (`ubuntu-24.04`, full-SHA pinned actions, least-privilege `contents: read`, 4 jobs: `repo-hygiene`, `backend`, `frontend`, `browser-e2e-ci`, zero model downloads), cross-platform `scripts/check_repo_hygiene.py`, deterministic `scripts/verify_local.sh` (`--with-model-e2e` optional), model-free `apps/visual_review_web/e2e/ci_smoke.spec.ts` (`AV_E2E_NO_MODEL=1`, zero mock retrieval), refreshed `npm audit` (`0` vulnerabilities across `162` JS deps; Python scan still not performed), polished portfolio `README.md`, [`V8_CI_AND_PORTFOLIO_READINESS.md`](V8_CI_AND_PORTFOLIO_READINESS.md), and [`V8_PORTFOLIO_DEMO_SCRIPT.md`](V8_PORTFOLIO_DEMO_SCRIPT.md). **Remote GitHub Actions execution remains unverified** (local commit only; not pushed).
+
+### Future gate — V9 / Remote deployment / public release (separate owner gate; not started)
+
+Requires explicit review of authentication, authorization, network exposure, upload isolation, TLS, secrets, exact-origin CORS/CSRF, rate limits, backups, data retention, object storage, PostgreSQL concurrency, Python/JS vulnerability scans, data residency, operational costs, licensing and user consent. No automatic start after V8.
 
 ## 4. Global stop conditions
 

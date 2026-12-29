@@ -34,8 +34,11 @@ def _free_loopback_port() -> int:
 def main() -> int:
     repo_root = Path(__file__).resolve().parents[3]
     dist_dir = repo_root / "apps" / "visual_review_web" / "dist"
-    worker_python = repo_root / ".runtime" / "bdup-venv" / "bin" / "python"
-    model_dir = Path.home() / "Datasets" / "AdaptiveVision" / "models" / "facebook_dinov2-small"
+    worker_python: Path | None = None
+    model_dir: Path | None = None
+    if os.environ.get("AV_E2E_NO_MODEL") != "1":
+        worker_python = repo_root / ".runtime" / "bdup-venv" / "bin" / "python"
+        model_dir = Path.home() / "Datasets" / "AdaptiveVision" / "models" / "facebook_dinov2-small"
     ready_file = Path(os.environ["AV_E2E_READY_FILE"])
     port = _free_loopback_port()
 
@@ -88,8 +91,9 @@ def main() -> int:
             "url": f"http://127.0.0.1:{port}",
             "config_path": str(cfg_path),
             "workspace_root": str(workspace),
-            "model_dir": str(model_dir),
-            "worker_python": str(worker_python),
+            "model_dir": str(model_dir) if model_dir is not None else "",
+            "worker_python": str(worker_python) if worker_python is not None else "",
+            "model_configured": model_dir is not None and worker_python is not None,
         }
         ready_file.write_text(json.dumps(ready_payload), encoding="utf-8")
         server.run()

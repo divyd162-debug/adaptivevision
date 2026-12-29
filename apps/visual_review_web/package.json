@@ -8,7 +8,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test e2e/visual_review.spec.ts",
+    "test:e2e:ci": "playwright test e2e/ci_smoke.spec.ts"
   },
   "dependencies": {
     "react": "19.3.1",
